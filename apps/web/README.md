@@ -34,3 +34,17 @@ API keys belong in the backend's `.env`, never frontend code or `VITE_` variable
 The public CV is available at `/cv`. Production static hosting should serve
 `index.html` for `/cv` and route `/api/*` to FastAPI. Opening or refreshing
 the CV fetches the public profile without a chat request.
+
+### Cypress browser checks
+
+From `apps/web`, start Vite on the dedicated test port:
+
+```sh
+npm run dev -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+In a second terminal in the same directory run `npm run test:e2e`. Cypress
+serves the published profile as a fixture and intercepts chat requests. These
+checks need neither FastAPI nor an API key. The PDF download uses the real
+frontend asset. The suite covers desktop and phone-width CV visits, contact
+links, citations, navigation, visitor cooldown recovery, and daily exhaustion.

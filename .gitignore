@@ -22,3 +22,7 @@ node_modules/
 
 # Generated retrieval indexes
 /artifacts/
+# Cypress local run artifacts
+/apps/web/cypress/downloads/
+/apps/web/cypress/screenshots/
+/apps/web/cypress/videos/

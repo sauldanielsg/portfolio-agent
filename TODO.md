@@ -65,7 +65,7 @@ explicit approval.
 - [ ] Review input limits, prompt injection, citation handling, and safe errors.
 - [ ] Configure CORS, production secrets, and private document access.
 - [ ] Add CI checks for backend tests, frontend build, and lint.
-- [ ] Add automated browser regression tests for the main flows.
+- [x] Add local Cypress regression tests for the CV, downloads, contact links, chat citations, cooldown, and recharging.
 - [ ] Choose an embedding deployment approach compatible with the hosting budget and startup latency.
 - [ ] Create and review AWS CDK infrastructure before provisioning.
 - [ ] Deploy regional resources in `us-east-2` with minimal IAM permissions.
