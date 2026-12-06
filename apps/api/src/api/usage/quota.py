@@ -5,6 +5,10 @@ from datetime import datetime
 from threading import Lock
 from zoneinfo import ZoneInfo
 
+class QuotaUnavailable(Exception):
+    pass
+
+
 class MinuteLimitReached(Exception):
     def __init__(self, retry_after: int):
         self.retry_after = retry_after

@@ -34,17 +34,19 @@ export function useChat(openPublishedResume: () => void, setUnavailableMessage: 
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/v1/chat", {
-        method: 'POST',
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: text,
-          history: messages.slice(-10).map((message) => ({
-            role: message.role,
-            content: message.content.slice(0, 4000),
-          }))
-        }),
+      const body = JSON.stringify({
+        message: text,
+        history: messages.slice(-10).map(message => ({
+          role: message.role, content: message.content.slice(0, 4000),
+        })),
       });
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (import.meta.env.VITE_CLOUDFRONT_OAC === 'true') {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
+        headers['x-amz-content-sha256'] = Array.from(new Uint8Array(digest),
+          byte => byte.toString(16).padStart(2, '0')).join('');
+      }
+      const response = await fetch('/api/v1/chat', { method: 'POST', headers, body });
 
       if (response.status === 503 || response.status === 429) {
         const data = await response.json();

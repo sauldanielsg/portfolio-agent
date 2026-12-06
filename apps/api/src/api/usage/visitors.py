@@ -31,24 +31,27 @@ class VisitorLimits:
             if visitor_id not in self.visits:
                 visitor_id = token_urlsafe(24)
             times = [t for t in self.visits.get(visitor_id, []) if t > now - 3600]
-            # The limit-th newest question must expire before another fits.
-            blocked_until = max(
-                (times[-limit] + seconds for seconds, limit in self.windows if len(times) >= limit),
-                default=now,
-            )
-            if blocked_until > now:
-                return Visit(visitor_id, False, 0, blocked_until)
+            accepted, remaining, reset_at = question_budget(times, now, self.windows)
+            if accepted:
+                self.visits[visitor_id] = times + [now]
+                self.visits.move_to_end(visitor_id)
+            return Visit(visitor_id, accepted, remaining, reset_at)
 
-            times.append(now)
-            self.visits[visitor_id] = times
-            self.visits.move_to_end(visitor_id)
-            budgets = []
-            for seconds, limit in self.windows:
-                active = [t for t in times if t > now - seconds]
-                budgets.append((limit - len(active), active[0] + seconds))
-            remaining = min(count for count, _ in budgets)
-            reset_at = max(deadline for count, deadline in budgets if count == remaining)
-            return Visit(visitor_id, True, remaining, reset_at)
+
+def question_budget(times, now, windows):
+    blocked_until = max(
+        (times[-limit] + seconds for seconds, limit in windows if len(times) >= limit),
+        default=now,
+    )
+    if blocked_until > now:
+        return False, 0, blocked_until
+    budgets = []
+    for seconds, limit in windows:
+        active = [t for t in times if t > now - seconds] + [now]
+        budgets.append((limit - len(active), active[0] + seconds))
+    remaining = min(count for count, _ in budgets)
+    return True, remaining, max(deadline for count, deadline in budgets if count == remaining)
+
 
 
 def seconds_until(deadline: float) -> int:

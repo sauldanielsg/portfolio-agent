@@ -15,7 +15,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+cloud = ["boto3>=1.35,<2", "mangum>=0.19,<1"]
+
 local-embeddings = [
+    "torch",
+
     "sentence-transformers>=6.3.0",
 ]
 
@@ -32,3 +36,11 @@ dev = [
     "httpx2>=2.16.0",
     "pytest>=9.2.0",
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" }]

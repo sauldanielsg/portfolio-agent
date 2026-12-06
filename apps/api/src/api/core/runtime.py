@@ -1,4 +1,5 @@
 import logging
+import os
 
 from api.core.paths import PROFILE_PATH, PROJECT_ROOT
 from api.core.settings import Settings
@@ -12,8 +13,16 @@ from api.rag.retrieval import KnowledgeIndex
 
 settings = Settings()
 logger = logging.getLogger("uvicorn.error")
-quota = Quota(settings.daily_model_call_limit, settings.quota_timezone, settings.minute_model_call_limit)
-visitor_limits = VisitorLimits(settings.visitor_questions_per_15_minutes, settings.visitor_questions_per_hour)
+if table := os.environ.get("QUOTA_TABLE"):
+    import boto3
+    from api.usage.dynamo import ModelQuota, QuotaStore, VisitorQuota
+
+    store = QuotaStore(boto3.client("dynamodb"), table)
+    quota = ModelQuota(store, settings)
+    visitor_limits = VisitorQuota(store, settings)
+else:
+    quota = Quota(settings.daily_model_call_limit, settings.quota_timezone, settings.minute_model_call_limit)
+    visitor_limits = VisitorLimits(settings.visitor_questions_per_15_minutes, settings.visitor_questions_per_hour)
 provider = GeminiProvider(settings)
 
 profile = Profile.model_validate_json(

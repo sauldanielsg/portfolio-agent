@@ -227,3 +227,6 @@ To use the direct SDK, also set `AGENT_BACKEND=sdk`. Keep `RAG_ENABLED=false`
 for mock mode. Without RAG, the LangChain backend retains its bounded tool-calling
 agent; those requests may use several model turns. In both paths, daily quota is
 reserved separately for each model call, rather than once per chat message.
+
+The [AWS preview deployment](infra/README.md) includes the TypeScript CDK
+stack, offline review steps, and a container smoke test.

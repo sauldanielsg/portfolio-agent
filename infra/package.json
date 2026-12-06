@@ -1,0 +1,20 @@
+{
+  "name": "portfolio-infra",
+  "private": true,
+  "scripts": {
+    "check": "tsc --noEmit",
+    "cdk": "cdk",
+    "synth": "cdk synth --no-lookups --quiet",
+    "assets": "VITE_CLOUDFRONT_OAC=true npm run build --prefix ../apps/web && node prepare.mjs"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "aws-cdk": "^2.1149.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

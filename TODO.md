@@ -14,17 +14,17 @@ explicit approval.
 - [x] Verify quota exhaustion, unavailable mode, connection failure, and recovery.
 - [x] Verify the committed functionality baseline before visual changes (`6be28a0`).
 
-## Next: visual design
+## Visual design
 
-- [ ] Choose the visual direction: branding, colors, typography, and tone.
-- [ ] Design the full-page chat landing state and suggested questions.
-- [ ] Style user/assistant messages, input, loading, and error states.
-- [ ] Design source citations and expandable evidence.
-- [ ] Design the full resume and minimized conversation panel.
+- [x] Choose the visual direction: branding, colors, typography, and tone.
+- [x] Design the full-page chat landing state and suggested questions.
+- [x] Style user/assistant messages, input, loading, and error states.
+- [x] Design source citations and expandable evidence.
+- [x] Design the full resume and minimized conversation panel.
 - [x] Design the recharging screen with an expressive mascot and direct CV access.
-- [ ] Support mobile and desktop layouts.
+- [x] Support mobile and desktop layouts.
 - [ ] Check keyboard navigation, focus behavior, labels, contrast, and reduced motion.
-- [ ] Repeat regression checks after the visual changes.
+- [x] Run the five Cypress visitor-flow tests in Chrome and Electron after the visual changes.
 
 ## Retrieval and answer quality
 
@@ -32,7 +32,8 @@ explicit approval.
 - [ ] Evaluate retrieval relevance, unsupported claims, follow-up resolution, latency, and usage.
 - [ ] Compare RAG against the full-profile baseline before choosing production defaults.
 - [ ] Review keyword/semantic weights and the unsupported-technology heuristic using evaluation results.
-- [ ] Pin the embedding model revision and record chunking/index-generation versions.
+- [x] Pin the embedding model revision used for ingestion and retrieval.
+- [ ] Record chunking and index-generation versions in the artifact.
 - [ ] Make index publication atomic so interrupted rebuilds cannot replace a working artifact with a partial file.
 - [ ] Add regression tests for automatic content-hash version generation.
 - [ ] Add education and languages to knowledge chunks if they are needed for RAG answers.
@@ -57,22 +58,30 @@ explicit approval.
 - [ ] Summarize common question topics and questions the assistant could not answer. Prefer aggregate topics and redact personal details in any retained examples.
 - [ ] Report failed chat requests as a share of total chat requests, with separate counts for provider failures, quota limits, and connection errors. Track response latency alongside volume.
 
-## Before public deployment
+## Next milestone — mock AWS preview
+
+- [x] Prepare the [CDK stack, packaging, and rollout guide](infra/README.md). Synthesize both mock and live templates locally.
+- [x] Package the pinned embedding model and résumé index in the Lambda image and verify offline retrieval.
+- [x] Implement shared DynamoDB quotas and verify simultaneous claims with DynamoDB Local.
+- [ ] Review and commit the deployment draft. Refresh the `portfolio-dev` session and confirm the selected Region and plan in AWS Settings.
+- [ ] Check billing protections. On the Free plan, verify remaining credits and expiration. On Paid, configure the agreed $20 monthly project spend limit if offered and verify it in AWS Settings → Billing. Review any higher required minimum with Saul. Set a $1 budget alert.
+- [ ] Review the bootstrap permissions and stack diff, then deploy the mock preview in `us-east-2` after approval.
+- [ ] Verify the deployed CV, PDF, and mock chat through CloudFront, denial of direct anonymous origin access, and quota enforcement. Measure cold-start latency and memory.
+
+## Before public launch
 
 - [x] Enforce browser question windows and shared model-call limits in the single-process API.
-- [ ] Replace local quota accounting with shared atomic production storage.
 - [ ] Add settings-validation tests and startup/configuration checks.
 - [ ] Review input limits, prompt injection, citation handling, and safe errors.
 - [ ] Configure CORS, production secrets, and private document access.
 - [ ] Add CI checks for backend tests, frontend build, and lint.
 - [x] Add local Cypress regression tests for the CV, downloads, contact links, chat citations, cooldown, and recharging.
-- [ ] Choose an embedding deployment approach compatible with the hosting budget and startup latency.
-- [ ] Create and review AWS CDK infrastructure before provisioning.
-- [ ] Deploy regional resources in `us-east-2` with minimal IAM permissions.
-- [ ] Add monitoring, useful structured logs, usage visibility, and budget alerts.
+- [ ] Restrict the public chat route to POST at the edge and review IP-based rate limiting and CloudFront pricing-plan eligibility. Verify blocked traffic does not invoke Lambda.
+- [ ] Monitor Lambda invocations, throttles, errors, duration, and usage after launch.
 - [ ] Handle retired Gemini models with one budgeted retry against a fallback verified for free-tier access and structured output.
 - [ ] Verify free-tier model access and cost controls; do not treat application quotas as a billing guarantee.
-- [ ] Document deployment, rollback, source/index updates, and operational recovery.
+- [x] Document preview deployment, rollback, image/index rebuilds, and cleanup.
+- [ ] Document recovery after a deployed incident or spend-limit pause.
 
 ## Already working
 

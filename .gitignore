@@ -26,3 +26,8 @@ node_modules/
 /apps/web/cypress/downloads/
 /apps/web/cypress/screenshots/
 /apps/web/cypress/videos/
+
+# Local CDK build output and environment-specific lookups
+/infra/cdk.out/
+/infra/cdk.context.json
+/infra/.assets/
