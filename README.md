@@ -25,8 +25,9 @@ apps/
     src/
       main.tsx      React entry point
       app/          Application state and page composition
-      features/
-        resume/     Resume view
+      views/        Chat, resume, and recharging screens
+      hooks/        Chat requests and profile loading
+      components/   Source citations and contact menu
       types/        Chat API and portfolio TypeScript types
       styles/       Global and application styles
       assets/       Static assets

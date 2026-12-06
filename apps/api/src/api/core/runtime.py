@@ -3,6 +3,7 @@ import logging
 from api.core.paths import PROFILE_PATH, PROJECT_ROOT
 from api.core.settings import Settings
 from api.schemas.profile import Profile
+from api.usage.visitors import VisitorLimits
 from api.usage.quota import Quota
 from api.providers.gemini import GeminiProvider
 from api.agents.portfolio import PortfolioAgent
@@ -11,7 +12,8 @@ from api.rag.retrieval import KnowledgeIndex
 
 settings = Settings()
 logger = logging.getLogger("uvicorn.error")
-quota = Quota(settings.daily_model_call_limit, settings.quota_timezone)
+quota = Quota(settings.daily_model_call_limit, settings.quota_timezone, settings.minute_model_call_limit)
+visitor_limits = VisitorLimits(settings.visitor_questions_per_15_minutes, settings.visitor_questions_per_hour)
 provider = GeminiProvider(settings)
 
 profile = Profile.model_validate_json(

@@ -13,8 +13,11 @@ Vite proxies `/api` requests to `http://localhost:8000` during development.
 ## Source layout
 
 - `src/main.tsx`: React entry point.
-- `src/app/App.tsx`: chat state, API calls, and page composition.
-- `src/features/resume/ResumeView.tsx`: data-driven resume rendering.
+- `src/app/App.tsx`: navigation, focus, and page composition.
+- `src/views/`: chat, resume, and recharging screens.
+- `src/hooks/`: chat requests, cooldowns, and profile loading.
+- `src/components/`: contact menu and source citations.
+- `public/`: files served directly, including the downloadable résumé.
 - `src/types/`: shared chat and profile TypeScript contracts.
 - `src/styles/`: application and global CSS.
 - `src/assets/`: static assets.
@@ -27,3 +30,7 @@ npm run lint
 ```
 
 API keys belong in the backend's `.env`, never frontend code or `VITE_` variables.
+
+The public CV is available at `/cv`. Production static hosting should serve
+`index.html` for `/cv` and route `/api/*` to FastAPI. Opening or refreshing
+the CV fetches the public profile without a chat request.

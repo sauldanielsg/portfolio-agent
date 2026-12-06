@@ -4,6 +4,27 @@ Run this before visual changes and repeat it after major UI changes. Automated
 checks use fake providers; the main browser flow uses your configured Gemini
 project and consumes quota. No AWS deployment is needed.
 
+## Last verified run
+
+On December 5, 2026, the application at commit `6be28a0` passed the Chrome
+regression on local Vite and FastAPI. All 143 backend tests, the frontend
+production build, and lint also passed.
+
+- Live Gemini answered the Python question with the Intuit QuickBooks passage
+  and used the same passage for “At which company?” The React answer cited
+  the TurboTax component library and MarTech passages. Each expanded passage
+  matched its saved chunk, version, and request retrieval log.
+- Kubernetes returned HTTP 200 with zero results and no citations. Displaying
+  the resume minimized chat. Reopening preserved the conversation and sources,
+  and the subsequent React follow-up returned supporting passages.
+- Blank submissions were blocked, controls were disabled during requests,
+  and refresh reset the conversation. No uncaught browser errors were observed.
+- A zero local quota and the disabled-AI switch produced the expected 429 and
+  503 resting screens. The profile remained available in both cases. Stopping
+  FastAPI produced a visible in-chat error. Recovery requests after these
+  failures used the local mock backend. The main six-turn conversation used
+  live Gemini with a 12-call ceiling.
+
 ## 1. Automated checks
 
 From `apps/api`:
@@ -32,7 +53,7 @@ if profile content, chunk generation, or the embedding model changed.
 From `apps/api`:
 
 ```bash
-DAILY_MODEL_CALL_LIMIT=20 uv run --extra local-embeddings uvicorn api.main:app --app-dir src --reload
+VISITOR_QUESTIONS_PER_15_MINUTES=10 DAILY_MODEL_CALL_LIMIT=20 uv run --extra local-embeddings uvicorn api.main:app --app-dir src --reload
 ```
 
 From `apps/web`, in another terminal:
@@ -40,6 +61,8 @@ From `apps/web`, in another terminal:
 ```bash
 npm run dev
 ```
+
+The temporary 10-question short window lets the six-turn flow run without waiting. Restore the default of five after this check.
 
 Open the URL printed by Vite and refresh for a fresh conversation. Optionally
 open DevTools > Network and filter for `chat`. Responses expose `message`,
@@ -81,7 +104,7 @@ DAILY_MODEL_CALL_LIMIT=0 uv run --extra local-embeddings uvicorn api.main:app --
 - [ ] Confirm HTTP 429 with `DAILY_LIMIT_REACHED` and the resting screen.
 - [ ] Confirm `http://localhost:8000/api/v1/profile` still works.
 - [ ] Stop this process and restart with the normal command from step 2.
-- [ ] Click **Back to conversation**, send a new message, and confirm recovery.
+- [ ] Click **Back to chat**, send a new message, and confirm recovery.
 
 Restarting resets the local in-memory counter, not Google's quota. Command-line
 overrides do not change `.env`.

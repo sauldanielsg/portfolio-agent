@@ -1,5 +1,7 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request, Response
 
+from api.usage.visitors import seconds_until
+from api.usage.quota import MinuteLimitReached
 from api.core import runtime
 from api.agents.middleware import DailyLimitReached
 from api.providers.gemini import ProviderError, ProviderRateLimitError
@@ -9,14 +11,37 @@ router = APIRouter(prefix="/api/v1", tags=["chat"])
 
 
 @router.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest) -> ChatResponse:
+def chat(request: ChatRequest, http: Request, response: Response) -> ChatResponse:
     if not runtime.settings.ai_enabled:
         raise HTTPException(status_code=503, detail={'error': 'AI_UNAVAILABLE', 'message': "I'm taking a break. Please check back later."})
+    visit = runtime.visitor_limits.reserve(http.cookies.get("portfolio_visitor"))
+    if not visit.accepted:
+        raise HTTPException(429, detail={"error": "VISITOR_COOLDOWN"},
+                            headers={"Retry-After": str(max(1, seconds_until(visit.reset_at)))})
+    response.set_cookie("portfolio_visitor", visit.visitor_id, max_age=86400,
+                        httponly=True, secure=http.url.scheme == "https", samesite="lax")
+    try:
+        answer = answer_question(request)
+    except MinuteLimitReached as error:
+        raise HTTPException(429, detail={"error": "MODEL_BUSY"}, headers={
+            "Retry-After": str(error.retry_after), "Set-Cookie": response.headers["set-cookie"],
+        }) from error
+    except HTTPException as error:
+        error.headers = {**(error.headers or {}), "Set-Cookie": response.headers["set-cookie"]}
+        raise
+    response.headers["X-Questions-Remaining"] = str(visit.remaining)
+    response.headers["X-Question-Reset-After"] = str(seconds_until(visit.reset_at))
+    return answer
+
+
+def answer_question(request: ChatRequest) -> ChatResponse:
     if runtime.settings.ai_mode == 'gemini' and runtime.settings.agent_backend == 'langchain':
         if runtime.portfolio_agent is None:
             raise HTTPException(status_code=503, detail={'error': 'AI_UNAVAILABLE', 'message': 'The assistant is unavailable. Please try again later.'})
         try:
             return runtime.portfolio_agent.answer(request.message, request.history)
+        except MinuteLimitReached:
+            raise
         except DailyLimitReached as error:
             raise HTTPException(status_code=429, detail={'error': 'DAILY_LIMIT_REACHED', 'message': 'The AI assistant has reached its daily limit. Please try again tomorrow.'}) from error
         except Exception as error:

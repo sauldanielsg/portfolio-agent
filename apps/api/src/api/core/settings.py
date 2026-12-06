@@ -14,7 +14,10 @@ class Settings(BaseSettings):
     gemini_model: str | None = None
 
     max_output_tokens: int = Field(default=500, ge=1, le=2000)
-    daily_model_call_limit: int = Field(default=20, ge=0)
+    daily_model_call_limit: int = Field(default=500, ge=0)
+    minute_model_call_limit: int = Field(default=15, ge=1)
+    visitor_questions_per_15_minutes: int = Field(default=5, ge=1)
+    visitor_questions_per_hour: int = Field(default=10, ge=1)
     quota_timezone: str = "America/Los_Angeles"
 
     model_config = SettingsConfigDict(

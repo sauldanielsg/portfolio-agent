@@ -1,0 +1,65 @@
+import { useEffect, useRef, type RefObject } from 'react';
+import { SourceCitations } from '../components/SourceCitations';
+import type { useChat } from '../hooks/useChat';
+
+type Props = {
+  name: string;
+  headline: string;
+  chat: ReturnType<typeof useChat>;
+  inputRef: RefObject<HTMLInputElement | null>;
+  profileLoading: boolean;
+  hasProfile: boolean;
+  showResume: boolean;
+  openPublishedResume: () => void;
+};
+
+export function ChatView({ name, headline, chat, inputRef, profileLoading, hasProfile, showResume, openPublishedResume }: Props) {
+  const { messages, input, setInput, isLoading, error, coolingDown, limitNotice, sendMessage } = chat;
+  const logRef = useRef<HTMLDivElement>(null);
+  const landing = messages.length === 1;
+  const reactQuestion = `What has ${name.split(' ')[0]} built with React?`;
+
+  useEffect(() => {
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [messages]);
+
+  return (
+    <section className="chat" aria-label="Portfolio assistant">
+      <div className="transcript" ref={logRef}>
+        <div className={landing ? 'intro' : 'intro compact'}>
+          <div className="signal" aria-hidden="true">❯<i /></div>
+          <h1>{name}</h1><p className="headline">{headline}</p>
+        </div>
+        <div role="log" aria-label="Conversation" aria-live="polite">
+          {messages.map((message, index) => (
+            <div className={`message ${message.role}`} key={index}>
+              {!landing && <span className="speaker">{message.role === 'user' ? 'You' : 'Portfolio assistant'}</span>}
+              <p>{message.content}</p>
+              {message.role === 'assistant' && <SourceCitations citations={message.citations ?? []} />}
+            </div>
+          ))}
+        </div>
+        {landing && <div className="suggestions">
+          <button onClick={() => void sendMessage(reactQuestion)}><b aria-hidden="true">&lt;/&gt;</b>{reactQuestion}<span aria-hidden="true">›</span></button>
+          <button disabled={profileLoading} onClick={() => void sendMessage('Show me the full resume')}><b aria-hidden="true">≡</b>Show full CV<span aria-hidden="true">›</span></button>
+        </div>}
+      </div>
+      <footer className="dock">
+        {limitNotice && <div className="limit-notice">
+          <p role="status">{limitNotice.kind === 'last'
+            ? "My little cursor is getting sleepy :s One more question before my break. Want a peek at the full CV?"
+            : <>{limitNotice.kind === 'busy' ? "A few people are typing at once!" : "Time for a tiny power nap :s"} Ask me again at {new Date(limitNotice.until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}. {hasProfile && "You can browse the CV meanwhile."}</>}</p>
+          {hasProfile && <button onClick={openPublishedResume}>Open full CV</button>}
+        </div>}
+        {error && <p role="alert">{error}</p>}
+        {showResume && <button className="minimize" onClick={openPublishedResume}>Minimize conversation</button>}
+        <form onSubmit={event => { event.preventDefault(); void sendMessage(input); }}>
+          <span aria-hidden="true">❯</span>
+          <input ref={inputRef} aria-label="Your message" placeholder="Ask a question…" value={input} onChange={e => setInput(e.target.value)} maxLength={200} disabled={isLoading || coolingDown} />
+          <button aria-label={isLoading ? 'Thinking...' : 'Send'} disabled={isLoading || coolingDown || !input.trim()}>{isLoading ? 'Thinking…' : 'Send ↵'}</button>
+        </form>
+      </footer>
+    </section>
+  );
+}

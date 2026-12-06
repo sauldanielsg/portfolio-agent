@@ -4,15 +4,15 @@ Build incrementally. Keep wording refinements and retrieval tuning for a later
 pass unless they block a core flow. AWS provisioning and paid services require
 explicit approval.
 
-## Current priority: finish the functionality checkpoint
+## Functionality checkpoint
 
-- [ ] Run the [browser regression checklist](docs/regression-checklist.md).
-- [ ] Verify Python and React answers display passages that support their claims.
-- [ ] Verify follow-ups keep context and return appropriate citations.
-- [ ] Verify unsupported technologies return a normal "not documented" answer.
-- [ ] Verify resume rendering, chat minimization, and reopening preserve messages and sources.
-- [ ] Verify quota exhaustion, unavailable mode, connection failure, and recovery.
-- [ ] Commit the working functionality checkpoint before visual changes.
+- [x] Run the [browser regression checklist](docs/regression-checklist.md).
+- [x] Verify Python and React answers display passages that support their claims.
+- [x] Verify follow-ups keep context and return appropriate citations.
+- [x] Verify unsupported technologies return a normal "not documented" answer.
+- [x] Verify resume rendering, chat minimization, and reopening preserve messages and sources.
+- [x] Verify quota exhaustion, unavailable mode, connection failure, and recovery.
+- [x] Verify the committed functionality baseline before visual changes (`6be28a0`).
 
 ## Next: visual design
 
@@ -21,7 +21,7 @@ explicit approval.
 - [ ] Style user/assistant messages, input, loading, and error states.
 - [ ] Design source citations and expandable evidence.
 - [ ] Design the full resume and minimized conversation panel.
-- [ ] Design the resting screen with basic professional information.
+- [x] Design the recharging screen with an expressive mascot and direct CV access.
 - [ ] Support mobile and desktop layouts.
 - [ ] Check keyboard navigation, focus behavior, labels, contrast, and reduced motion.
 - [ ] Repeat regression checks after the visual changes.
@@ -44,15 +44,22 @@ explicit approval.
 - [ ] Review all public profile content and contact information before release.
 - [ ] Add project descriptions and structured project data.
 - [ ] Add project cards and experience views when useful to the conversation.
-- [ ] Add a downloadable resume PDF if desired.
+- [x] Offer the original full-stack résumé PDF on the CV page.
 - [ ] Add PDF/document ingestion when structured profile data is no longer sufficient.
 - [ ] Add the data-engineering CV variant after the full-stack version is stable.
 - [ ] Decide whether persistent conversation sessions are needed; current history clears on refresh.
 - [ ] Verify another portfolio owner can configure the application without editing application logic.
 
+## Portfolio analytics
+
+- [ ] Count visits, chat starts, and CV opens to see how visitors use the portfolio.
+- [ ] Track contact-link clicks and count confirmed inquiries separately when a contact channel supports it. Report how many distinct people reached out during the selected period.
+- [ ] Summarize common question topics and questions the assistant could not answer. Prefer aggregate topics and redact personal details in any retained examples.
+- [ ] Report failed chat requests as a share of total chat requests, with separate counts for provider failures, quota limits, and connection errors. Track response latency alongside volume.
+
 ## Before public deployment
 
-- [ ] Add per-visitor rate limiting and API throttling.
+- [x] Enforce browser question windows and shared model-call limits in the single-process API.
 - [ ] Replace local quota accounting with shared atomic production storage.
 - [ ] Add settings-validation tests and startup/configuration checks.
 - [ ] Review input limits, prompt injection, citation handling, and safe errors.
@@ -63,6 +70,7 @@ explicit approval.
 - [ ] Create and review AWS CDK infrastructure before provisioning.
 - [ ] Deploy regional resources in `us-east-2` with minimal IAM permissions.
 - [ ] Add monitoring, useful structured logs, usage visibility, and budget alerts.
+- [ ] Handle retired Gemini models with one budgeted retry against a fallback verified for free-tier access and structured output.
 - [ ] Verify free-tier model access and cost controls; do not treat application quotas as a billing guarantee.
 - [ ] Document deployment, rollback, source/index updates, and operational recovery.
 

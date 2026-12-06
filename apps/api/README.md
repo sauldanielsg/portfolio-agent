@@ -28,3 +28,17 @@ With RAG enabled, each knowledge request searches once. Empty results return a
 normal "not documented" answer; otherwise one generation call uses the evidence.
 An initial classification/context call preserves follow-ups and resume requests.
 The workflow uses at most two model calls per message, with quota reserved for each.
+
+### Chat limits during local development
+
+The backend issues an HTTP-only browser cookie and counts each accepted chat
+submission once. Defaults are 5 questions per rolling 15 minutes and 10 per
+rolling hour. The last available question triggers a warning; the final answer
+is still delivered. The CV offer in the warning opens the loaded profile locally.
+Model calls have independent limits of 15 per rolling minute and 500 per day.
+Override these values in `.env` using the names in `.env.example`.
+
+Both counters live in one API process and reset on restart. Clearing cookies or
+switching browsers starts a new visitor allowance. Use shared atomic storage
+before deploying multiple API workers. For a quick local check, start in mock
+mode and send five questions in the same browser.

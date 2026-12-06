@@ -1,0 +1,24 @@
+.recharging { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: clamp(16px, 3vw, 44px); }
+.recharge-content { margin: auto; padding-block: 1.5rem; text-align: center; }
+.recharging h1 { font-size: clamp(2.25rem, 4.2vw, 4rem); margin: .7em 0 .45em; }
+.recharging h1:focus { outline: none; }
+.recharging p { line-height: 1.65; }
+.recharge-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .7rem; margin-top: 1.3rem; }
+.recharge-actions button { font-weight: 600; padding: .65rem 1.25rem; color: var(--accent); border-color: var(--accent); }
+.recharge-actions .open-cv { color: #081109; background: var(--accent); }
+.recharge-actions .open-cv:hover { background: color-mix(in srgb, var(--accent) 75%, white); }
+.recharge-actions .open-cv:focus-visible { outline-color: #151519; }
+.battery { display: flex; gap: 3px; position: relative; width: fit-content; margin: 0 auto 1.3rem; border: 2px solid var(--accent); padding: 3px; border-radius: 4px; }
+.battery::after { content: ''; position: absolute; left: 100%; align-self: center; width: 5px; height: 9px; background: var(--accent); }
+.battery i { width: 10px; height: 16px; background: var(--line); }
+.battery i:nth-child(-n+3) { background: var(--accent); }
+.sleepy-mascot { color: var(--accent); position: relative; margin: 0 auto; width: clamp(90px, 16vh, 155px); aspect-ratio: 1; }
+.mascot-screen { position: absolute; inset: 0 0 10%; border: .055em solid currentColor; font-size: clamp(90px, 16vh, 155px); border-radius: 18%; box-shadow: inset 0 0 0 2px var(--line); }
+.sleepy-mascot::after { content: ''; position: absolute; inset: 85% 20% 0; border-inline: .8rem solid currentColor; }
+.eye { position: absolute; top: 42%; width: 20%; height: 17%; border-radius: 0 0 50% 50%; background: currentColor; }
+.eye.left { left: 15%; }
+.eye.right { right: 15%; }
+.eye::after { content: ''; position: absolute; left: 44%; top: 18%; width: 26%; height: 40%; background: #091009; }
+.eye::before { content: ''; position: absolute; width: 100%; height: 35%; top: -95%; background: currentColor; transform: rotate(-21deg); }
+.eye.right::before { transform: rotate(16deg); top: -76%; }
+.mouth { position: absolute; top: 70%; left: 35%; width: 30%; height: 12%; background: currentColor; clip-path: polygon(0 25%,20% 50%,38% 5%,58% 48%,82% 10%,100% 48%,88% 78%,80% 55%,58% 96%,36% 55%,20% 100%,0 65%); }

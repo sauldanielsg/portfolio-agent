@@ -212,3 +212,34 @@ def test_chat_serializes_validated_source_metadata(client, monkeypatch):
     response = client.post("/api/v1/chat", json={"message": "Python experience?"})
     assert response.status_code == 200
     assert response.json()["citations"] == [citation.model_dump()]
+
+
+def test_visitor_warning_and_cooldown_leave_cv_available(client, monkeypatch):
+    monkeypatch.setattr(main.settings, "ai_mode", "gemini")
+    main.provider.answer.return_value = ChatResponse(message="Answer")
+    monkeypatch.setattr(main, "quota", Quota(20, "UTC"))
+    for remaining in [4, 3, 2, 1, 0]:
+        result = client.post("/api/v1/chat", json={"message": "React?"})
+        assert result.status_code == 200
+        assert result.headers["X-Questions-Remaining"] == str(remaining)
+    blocked = client.post("/api/v1/chat", json={"message": "React?"})
+    assert blocked.status_code == 429
+    assert blocked.json()["detail"]["error"] == "VISITOR_COOLDOWN"
+    assert 0 < int(blocked.headers["Retry-After"]) <= 900
+    assert main.provider.answer.call_count == main.quota.used == 5
+    assert client.get("/api/v1/profile").status_code == 200
+    client.cookies.clear()
+    assert client.post("/api/v1/chat", json={"message": "React?"}).status_code == 200
+
+
+def test_shared_minute_limit_returns_retry_after(client, monkeypatch):
+    monkeypatch.setattr(main.settings, "ai_mode", "gemini")
+    main.provider.answer.return_value = ChatResponse(message="Answer")
+    monkeypatch.setattr(main, "quota", Quota(10, "UTC", minute_limit=1))
+    assert client.post("/api/v1/chat", json={"message": "Python?"}).status_code == 200
+    client.cookies.clear()
+    result = client.post("/api/v1/chat", json={"message": "React?"})
+    assert result.status_code == 429
+    assert result.json()["detail"]["error"] == "MODEL_BUSY"
+    assert 0 < int(result.headers["Retry-After"]) <= 60
+    assert main.quota.used == 1

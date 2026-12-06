@@ -1,4 +1,4 @@
-import type { Citation } from "../../types/chat";
+import type { Citation } from "../types/chat";
 
 type Props = {
   citations: Citation[];

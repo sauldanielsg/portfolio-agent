@@ -1,185 +1,94 @@
-import { useState, useEffect } from 'react'
-import '../styles/App.css'
-import type { Profile } from '../types/profile';
-import { ResumeView } from '../features/resume/ResumeView';
-import type { ChatResponse, Message } from '../types/chat';
-import { SourceCitations } from '../features/chat/SourceCitations';
+import { useState, useEffect, useRef } from 'react';
+import { ContactMenu } from '../components/ContactMenu';
+import { useChat } from '../hooks/useChat';
+import { useProfile } from '../hooks/useProfile';
+import { ChatView } from '../views/ChatView';
+import { RechargingView } from '../views/RechargingView';
+import { ResumeView } from '../views/ResumeView';
+import '../styles/App.css';
 
-function App() {
-  const [messages, setMessages] = useState<Message[]>([{
-    role: 'assistant',
-    content: 'Hi! Ask me about my full-stack experience or request my resume.'
-  }]);
-  const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [showResume, setShowResume] = useState(false);
-  const [isChatMinimized, setIsChatMinimized] = useState(false);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [profileLoading, setProfileLoading] = useState(true);
-  const [profileError, setProfileError] = useState<string | null>(null);
-  const [unavailableMessage, setUnavailableMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadProfile() {
-      try {
-        const response = await fetch("/api/v1/profile", {
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          throw new Error("Could not load the resume.");
-        }
-
-        const data: Profile = await response.json();
-        setProfile(data);
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setProfileError(
-            error instanceof Error ? error.message : "Could not load the resume."
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setProfileLoading(false);
-        }
-      }
-    }
-
-    void loadProfile();
-
-    return () => controller.abort();
-  }, []);
-
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = input.trim();
-    if (!text || isLoading) return;
-
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", content: text },
-    ]);
-    setInput("");
-    setError(null);
-    setIsLoading(true);
-
-    try {
-      const response = await fetch("/api/v1/chat", {
-        method: 'POST',
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: text,
-          history: messages.slice(-10).map((message) => ({
-            role: message.role,
-            content: message.content.slice(0, 4000),
-          }))
-        }),
-      });
-
-      if (response.status === 503 || response.status === 429) {
-        const data = await response.json();
-        const detail = data.detail ?? data;
-        if (detail.error === "AI_UNAVAILABLE" || detail.error === "DAILY_LIMIT_REACHED") {
-          setUnavailableMessage(detail.message ?? "I'm taking a break. Please check back later.");
-          return;
-        }
-      }
-
-      if(!response.ok) {
-        throw new Error(`Request failed: ${response.status}`)
-      }
-
-      const data: ChatResponse = await response.json();
-      setMessages((previous) => [
-        ...previous,
-        { role: "assistant", content: data.message, citations: data.citations ?? [] },
-      ]);
-      if (data.action === "show_resume") {
-        if (profile) {
-          setShowResume(true);
-          setIsChatMinimized(true);
-        } else {
-          setError(
-            profileLoading
-              ? "The resume is still loading. Please try again in a moment."
-              : profileError ?? "The resume is unavailable."
-          );
-        }
-      }
-    } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Something went wrong."
-      );
-    } finally {
-      setIsLoading(false);
-    }
+function isCvPath() {
+  return window.location.pathname.replace(/\/$/, '') === '/cv';
 }
 
-  if (unavailableMessage) {
-    return (
-      <main className="resting-screen">
-        <h1>{profile?.name ?? "Saul D Silva Garcia"}</h1>
-        <p>{profile?.headline ?? "Full-Stack Software Engineer"}</p>
-        <h2>Taking a break</h2>
-        <p role="status">{unavailableMessage}</p>
-        <button type="button" onClick={() => setUnavailableMessage(null)}>
-          Back to conversation
-        </button>
-      </main>
-    );
+function App() {
+  const [showResume, setShowResume] = useState(isCvPath);
+  const [isChatMinimized, setIsChatMinimized] = useState(isCvPath);
+  const { profile, profileLoading, profileError } = useProfile();
+  const [unavailableMessage, setUnavailableMessage] = useState<string | null>(null);
+
+  const dockRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const restoreFocus = useRef(false);
+
+  const chat = useChat(openPublishedResume, setUnavailableMessage);
+
+  function openPublishedResume() {
+    if (!isCvPath()) window.history.pushState(null, '', '/cv');
+    setUnavailableMessage(null);
+    setShowResume(true);
+    setIsChatMinimized(true);
   }
 
+  function continueConversation() {
+    if (isCvPath()) window.history.pushState(null, '', '/');
+    restoreFocus.current = true;
+    setIsChatMinimized(false);
+  }
+
+  useEffect(() => {
+    function syncPath() {
+      const cv = isCvPath();
+      if (cv) setShowResume(true);
+      setIsChatMinimized(cv);
+      setUnavailableMessage(null);
+    }
+    window.addEventListener('popstate', syncPath);
+    return () => window.removeEventListener('popstate', syncPath);
+  }, []);
+
+  useEffect(() => {
+    if (isChatMinimized) dockRef.current?.focus();
+    else if (restoreFocus.current && !unavailableMessage) {
+      inputRef.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [isChatMinimized, unavailableMessage]);
+
+  const name = profile?.name ?? 'Saul D Silva Garcia';
+  const headline = profile?.headline ?? 'Full-Stack Software Engineer';
+  const cvOpen = isChatMinimized;
+  const directory = cvOpen ? 'cv' : unavailableMessage ? 'away' : 'chat';
+
   return (
-    <>
-      {showResume && profile && (
-        <main>
-          <ResumeView profile={profile} />
-        </main>
-      )}
-
-      {isChatMinimized ? (
-        <button onClick={() => setIsChatMinimized(false)}>
-          Continue conversation
-        </button>
+    <main className="terminal">
+      <header className="titlebar">
+        <span className="window-mark" aria-hidden="true">▣</span>
+        <span>{name.split(' ')[0].toLowerCase()}@portfolio</span>
+        <span className="path">~/{directory}</span>
+        <nav className="header-links" aria-label="Portfolio">
+          <ContactMenu />
+        </nav>
+      </header>
+      {unavailableMessage && !cvOpen ? (
+        <RechargingView name={name} headline={headline} message={unavailableMessage}
+          onOpenCV={profile ? openPublishedResume : undefined}
+          onBack={() => { restoreFocus.current = true; setUnavailableMessage(null); }} />
+      ) : cvOpen ? (
+        <>
+          {profile ? <ResumeView profile={profile} /> : <div className="cv-status">
+            {profileLoading ? <p role="status">Loading CV…</p> : <p role="alert">{profileError ?? 'Could not load the resume.'} <a href="/cv">Retry</a></p>}
+          </div>}
+          <footer className="dock">
+            <button className="resume-prompt" ref={dockRef} onClick={continueConversation}><span aria-hidden="true">❯</span> Continue conversation <span aria-hidden="true">↵</span></button>
+          </footer>
+        </>
       ) : (
-        <section aria-label="Portfolio assistant">
-          <div role="log" aria-label="Conversation" aria-live="polite">
-          {messages.map((message, index) => (
-            <div key={index}>
-              <p><strong>{message.role}:</strong> {message.content}</p>
-              {message.role === "assistant" && (
-                <SourceCitations citations={message.citations ?? []} />
-              )}
-            </div>
-          ))}
-          </div>
-          {error && <p role="alert">{error}</p>}
-          <form onSubmit={handleSubmit}>
-            <label htmlFor="message">Your message</label>
-            <input
-              id="message"
-              name="message"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              maxLength={200}
-              disabled={isLoading}
-            />
-            <button type="submit" disabled={isLoading || !input.trim()}>
-              {isLoading ? "Thinking..." : "Send"}
-            </button>
-          </form>
-
-          {showResume && (
-            <button onClick={() => setIsChatMinimized(true)}>
-              Minimize conversation
-            </button>
-          )}
-        </section>
+        <ChatView name={name} headline={headline} chat={chat} inputRef={inputRef}
+          profileLoading={profileLoading} hasProfile={Boolean(profile)} showResume={showResume}
+          openPublishedResume={openPublishedResume} />
       )}
-    </>
+    </main>
   )
 }
 
