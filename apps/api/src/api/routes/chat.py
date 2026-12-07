@@ -1,11 +1,50 @@
+import logging
+from time import monotonic
+
+from fastapi.exceptions import RequestValidationError
+from fastapi.routing import APIRoute
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from api.usage.visitors import seconds_until
-from api.usage.quota import MinuteLimitReached
+from api.usage.quota import MinuteLimitReached, QuotaUnavailable
 from api.core import runtime
 from api.schemas.chat import ChatRequest, ChatResponse
 
-router = APIRouter(prefix="/api/v1", tags=["chat"])
+outcome_logger = logging.getLogger("portfolio.chat")
+outcome_logger.setLevel(logging.INFO)
+
+
+class ChatOutcomeRoute(APIRoute):
+    def get_route_handler(self):
+        handle = super().get_route_handler()
+
+        async def logged(request: Request):
+            started = monotonic()
+            status, outcome = 500, "internal_error"
+            try:
+                response = await handle(request)
+                status, outcome = response.status_code, request.state.chat_outcome
+                return response
+            except HTTPException as error:
+                status = error.status_code
+                outcome = error.detail.get("error", "http_error") if isinstance(error.detail, dict) else "http_error"
+                raise
+            except RequestValidationError:
+                status, outcome = 422, "invalid_request"
+                raise
+            except QuotaUnavailable:
+                status, outcome = 503, "quota_store_unavailable"
+                raise
+            finally:
+                outcome_logger.info(
+                    "chat_request outcome=%s status=%d duration_ms=%.0f",
+                    outcome, status, (monotonic() - started) * 1000,
+                )
+
+        return logged
+
+
+router = APIRouter(prefix="/api/v1", tags=["chat"], route_class=ChatOutcomeRoute)
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -29,6 +68,7 @@ def chat(request: ChatRequest, http: Request, response: Response) -> ChatRespons
         raise
     response.headers["X-Questions-Remaining"] = str(visit.remaining)
     response.headers["X-Question-Reset-After"] = str(seconds_until(visit.reset_at))
+    http.state.chat_outcome = answer.action or "answered"
     return answer
 
 

@@ -21,7 +21,7 @@ for (const [width, height] of [[1280, 800], [375, 667]]) {
       .then(download => cy.readFile(`public/${pdf}`, 'base64').should('equal', download))
     cy.contains('button', 'Contact Saul').click()
     cy.get('#contact-links:popover-open').within(() => {
-      cy.get('[href^="mailto:"]').should('be.visible')
+      cy.get('[href^="mailto:"]').should('be.visible').and('contain', 'preferred')
       cy.get('[href^="tel:"]').should('be.visible')
       cy.get('[href^="https://www.linkedin.com/"]').should('be.visible')
     })
@@ -56,7 +56,7 @@ it('keeps the conversation and its source when returning from the CV', () => {
   cy.contains('blockquote', passage).should('be.visible')
 })
 
-it('keeps the chat visible during a visitor cooldown and enables it again', () => {
+it('shows the recharge screen during a visitor cooldown and enables it again', () => {
   cy.clock()
   cy.intercept('POST', chat, {
     statusCode: 429, headers: { 'Retry-After': '60' },
@@ -65,6 +65,8 @@ it('keeps the chat visible during a visitor cooldown and enables it again', () =
   cy.visit('/')
   cy.get(input).type('Hello{enter}')
   cy.contains('[role="status"]', 'power nap').should('be.visible')
+  cy.contains('h1', 'Recharging').should('be.visible')
+  cy.contains('button', 'Back to chat').click()
   cy.get(input).should('be.disabled')
   cy.get('[role="log"]').should('be.visible')
   cy.tick(60000)

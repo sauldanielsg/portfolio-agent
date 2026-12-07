@@ -17,6 +17,8 @@ function App() {
   const { profile, profileLoading, profileError } = useProfile();
   const [unavailableMessage, setUnavailableMessage] = useState<string | null>(null);
 
+  const [dismissedCooldown, setDismissedCooldown] = useState<number | null>(null);
+
   const dockRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const restoreFocus = useRef(false);
@@ -53,12 +55,17 @@ function App() {
       inputRef.current?.focus();
       restoreFocus.current = false;
     }
-  }, [isChatMinimized, unavailableMessage]);
+  }, [isChatMinimized, unavailableMessage, dismissedCooldown, chat.coolingDown]);
 
   const name = profile?.name ?? 'Saul D Silva Garcia';
   const headline = profile?.headline ?? 'Full-Stack Software Engineer';
   const cvOpen = isChatMinimized;
-  const directory = cvOpen ? 'cv' : unavailableMessage ? 'away' : 'chat';
+  const notice = chat.limitNotice;
+  const cooldownMessage = chat.coolingDown && notice && dismissedCooldown !== notice.until
+    ? `Time for a tiny power nap. Ask me again at ${new Date(notice.until).toLocaleTimeString()}.`
+    : null;
+  const rechargeMessage = unavailableMessage ?? cooldownMessage;
+  const directory = cvOpen ? 'cv' : rechargeMessage ? 'away' : 'chat';
 
   return (
     <main className="terminal">
@@ -70,10 +77,10 @@ function App() {
           <ContactMenu />
         </nav>
       </header>
-      {unavailableMessage && !cvOpen ? (
-        <RechargingView name={name} headline={headline} message={unavailableMessage}
+      {rechargeMessage && !cvOpen ? (
+        <RechargingView name={name} headline={headline} message={rechargeMessage}
           onOpenCV={profile ? openPublishedResume : undefined}
-          onBack={() => { restoreFocus.current = true; setUnavailableMessage(null); }} />
+          onBack={() => { restoreFocus.current = true; setDismissedCooldown(notice?.until ?? null); setUnavailableMessage(null); }} />
       ) : cvOpen ? (
         <>
           {profile ? <ResumeView profile={profile} /> : <div className="cv-status">

@@ -98,7 +98,6 @@ class KnowledgeIndex:
         if not self.chunks:
             return []
 
-        query_vector = self.embedder.embed_query(query)
         chunk_terms = [search_terms(chunk.text) for chunk in self.chunks]
         # Repeated context (such as the owner's name) should not dominate matches.
         common_terms = set.intersection(*chunk_terms) if chunk_terms else set()
@@ -112,6 +111,7 @@ class KnowledgeIndex:
         if explicit_lookup and 0 < len(terms) <= 2 and not any(terms & words for words in chunk_terms):
             return []
 
+        query_vector = self.embedder.embed_query(query)
         results = []
         for chunk, vector, words in zip(self.chunks, self.vectors, chunk_terms):
             semantic = cosine_similarity(query_vector, vector)
