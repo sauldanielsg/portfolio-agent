@@ -73,9 +73,9 @@ Confirm the selected Region in AWS Settings → View all projects → Overview �
 Additional Info → Region. Check credits and project plan under Billing. CDK
 uses a separate IAM-only stack, `PortfolioPreviewAccess`, in the selected Region.
 It owns the deploy and CloudFormation execution roles and two managed boundaries
-for application roles. Inspect their permissions and trust in IAM. The access
-stack can be synthesized independently from `infra` with
-`CDK_OUTDIR=cdk.out/access node --import tsx access.ts`. For future policy
+for application roles. Inspect their permissions and trust in IAM. From `infra`,
+`npm run cdk -- synth --app "node --import tsx access.ts" --output cdk.out/access --quiet`
+synthesizes the access stack and loads the local CDK context. For future policy
 updates, deploy its generated template via CloudFormation with
 `CAPABILITY_NAMED_IAM` and the verified `OperatorRoleArn` parameter.
 
@@ -99,7 +99,9 @@ CloudFront assigns opaque IDs to its origin access controls and origin request
 policy. After the first creation, copy their physical IDs from the
 `PortfolioPreview` CloudFormation resources into the access stack synthesis
 context (`previewOacIds` and `previewOriginPolicyIds`, comma-separated).
-Use `npm run cdk -- synth --app "node --import tsx access.ts" --output cdk.out/access -c previewOacIds=ID1,ID2 -c previewOriginPolicyIds=ID3`.
+Save those keys in the ignored `infra/cdk.context.json` for this project before
+synthesizing the access stack. On a fresh checkout, recover the IDs using
+`aws cloudformation list-stack-resources --stack-name PortfolioPreview --profile portfolio-dev --region us-east-2`.
 Apply that access stack update before changing or deleting those objects,
 including cleanup after a failed rollout. Keep the IDs when resynthesizing
 subsequent access updates.

@@ -66,8 +66,9 @@ explicit approval.
 - [x] Review, commit, and push the deployment draft. Verify the active Free plan and renew the `portfolio-dev` session.
 - [ ] Check billing protections. On the Free plan, verify remaining credits and expiration. On Paid, configure the agreed $20 monthly project spend limit if offered and verify it in AWS Settings → Billing. Review any higher required minimum with Saul. Set a $1 budget alert.
 - [x] Create the portfolio deployment and execution roles and runtime permissions boundaries in the IAM-only access stack.
-- [ ] Review the roles in IAM, approve the asset bootstrap and application diff, then deploy the mock preview in `us-east-2`.
-- [ ] Verify the deployed CV, PDF, and mock chat through CloudFront, denial of direct anonymous origin access, and quota enforcement. Measure cold-start latency and memory.
+- [x] Review the roles in IAM, approve the asset bootstrap and application diff, then deploy the mock preview in `us-east-2`.
+- [x] Verify the deployed CV, PDF, and mock chat through CloudFront, denial of direct anonymous origin access, and quota enforcement. First mock chat took 18.94 s, subsequent requests took 0.15–0.31 s, and Lambda reported 202 MB peak usage.
+- [ ] Investigate the initial Lambda initialization timeout and repeat cold-start measurements before enabling live chat.
 
 ## Before public launch
 

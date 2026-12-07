@@ -92,8 +92,8 @@ execution.addToPolicy(allow(['lambda:AddPermission'], [regional('lambda') + 'fun
   {StringEquals: {'lambda:Principal': 'cloudfront.amazonaws.com'}}));
 execution.addToPolicy(allow(['lambda:InvokeFunction'], [regional('lambda') + 'function:PortfolioPreview-CustomCDKBucketDeployment*']));
 execution.addToPolicy(allow(['lambda:PublishLayerVersion','lambda:GetLayerVersion','lambda:DeleteLayerVersion'],
-  [regional('lambda') + 'layer:PortfolioPreview-*']));
-execution.addToPolicy(allow(['cloudfront:DescribeFunction','cloudfront:GetFunction',
+  [regional('lambda') + 'layer:PublishSiteAwsCliLayerD4FFE3DF', regional('lambda') + 'layer:PublishSiteAwsCliLayerD4FFE3DF:*']));
+execution.addToPolicy(allow(['cloudfront:ListTagsForResource','cloudfront:DescribeFunction','cloudfront:GetFunction',
   'cloudfront:PublishFunction','cloudfront:UpdateFunction','cloudfront:DeleteFunction'], [edge + 'function/us-east-2PortfolioPreview*']));
 execution.addToPolicy(allow(['cloudfront:CreateFunction','cloudfront:CreateOriginAccessControl','cloudfront:CreateOriginRequestPolicy'], ['*']));
 execution.addToPolicy(allow(['cloudfront:CreateDistribution'], ['*'], {StringEquals: {'aws:RequestTag/Portfolio': 'Preview'}}));

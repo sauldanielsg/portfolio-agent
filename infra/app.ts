@@ -74,6 +74,7 @@ const common = {
   responseHeadersPolicy: cf.ResponseHeadersPolicy.SECURITY_HEADERS,
 };
 const distribution = new cf.Distribution(stack, 'Portfolio', {
+  comment: 'Saul Silva portfolio preview',
   defaultRootObject: 'index.html',
   defaultBehavior: {
     ...common, origin: origins.S3BucketOrigin.withOriginAccessControl(site),
@@ -86,7 +87,7 @@ const distribution = new cf.Distribution(stack, 'Portfolio', {
       }),
       allowedMethods: cf.AllowedMethods.ALLOW_ALL, cachePolicy: cf.CachePolicy.CACHING_DISABLED,
       originRequestPolicy: new cf.OriginRequestPolicy(stack, 'ChatForwarding', {
-        headerBehavior: cf.OriginRequestHeaderBehavior.allowList('Content-Type', 'x-amz-content-sha256'),
+        headerBehavior: cf.OriginRequestHeaderBehavior.denyList('Host'),
         cookieBehavior: cf.OriginRequestCookieBehavior.allowList('portfolio_visitor'),
       }),
     },
