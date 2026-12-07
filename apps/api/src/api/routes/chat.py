@@ -3,8 +3,6 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from api.usage.visitors import seconds_until
 from api.usage.quota import MinuteLimitReached
 from api.core import runtime
-from api.agents.middleware import DailyLimitReached
-from api.providers.gemini import ProviderError, ProviderRateLimitError
 from api.schemas.chat import ChatRequest, ChatResponse
 
 router = APIRouter(prefix="/api/v1", tags=["chat"])
@@ -36,6 +34,8 @@ def chat(request: ChatRequest, http: Request, response: Response) -> ChatRespons
 
 def answer_question(request: ChatRequest) -> ChatResponse:
     if runtime.settings.ai_mode == 'gemini' and runtime.settings.agent_backend == 'langchain':
+        from api.agents.middleware import DailyLimitReached
+
         if runtime.portfolio_agent is None:
             raise HTTPException(status_code=503, detail={'error': 'AI_UNAVAILABLE', 'message': 'The assistant is unavailable. Please try again later.'})
         try:
@@ -48,6 +48,8 @@ def answer_question(request: ChatRequest) -> ChatResponse:
             runtime.logger.warning('Portfolio agent failed: category=%s', type(error).__name__)
             raise HTTPException(status_code=503, detail={'error': 'AI_UNAVAILABLE', 'message': "I'm taking a break. Please check back later."}) from error
     if runtime.settings.ai_mode == 'gemini':
+        from api.providers.gemini import ProviderError, ProviderRateLimitError
+
         if not runtime.quota.reserve():
             raise HTTPException(status_code=429, detail={'error': 'DAILY_LIMIT_REACHED', 'message': 'The AI assistant has reached its daily limit. Please try again tomorrow.'})
         try:

@@ -6,10 +6,6 @@ from api.core.settings import Settings
 from api.schemas.profile import Profile
 from api.usage.visitors import VisitorLimits
 from api.usage.quota import Quota
-from api.providers.gemini import GeminiProvider
-from api.agents.portfolio import PortfolioAgent
-from api.rag.knowledge import get_profile_version
-from api.rag.retrieval import KnowledgeIndex
 
 settings = Settings()
 logger = logging.getLogger("uvicorn.error")
@@ -23,13 +19,12 @@ if table := os.environ.get("QUOTA_TABLE"):
 else:
     quota = Quota(settings.daily_model_call_limit, settings.quota_timezone, settings.minute_model_call_limit)
     visitor_limits = VisitorLimits(settings.visitor_questions_per_15_minutes, settings.visitor_questions_per_hour)
-provider = GeminiProvider(settings)
 
 profile = Profile.model_validate_json(
     PROFILE_PATH.read_text(encoding="utf-8")
 )
 
-knowledge_index: KnowledgeIndex | None = None
+knowledge_index = None
 
 if settings.rag_enabled:
     if (
@@ -40,6 +35,8 @@ if settings.rag_enabled:
             "RAG requires AI_MODE=gemini and AGENT_BACKEND=langchain"
         )
 
+    from api.rag.knowledge import get_profile_version
+    from api.rag.retrieval import KnowledgeIndex
     from api.rag.local_embedder import LocalEmbedder
 
     embedder = LocalEmbedder()
@@ -59,14 +56,14 @@ if settings.rag_enabled:
         embedding_model=embedder.model_id,
     )
 
-portfolio_agent = (
-    PortfolioAgent(
-        settings,
-        profile,
-        quota,
-        index=knowledge_index,
-    )
-    if settings.ai_mode == "gemini"
-    and settings.agent_backend == "langchain"
-    else None
-)
+provider = None
+portfolio_agent = None
+if settings.ai_mode == "gemini":
+    if settings.agent_backend == "langchain":
+        from api.agents.portfolio import PortfolioAgent
+
+        portfolio_agent = PortfolioAgent(settings, profile, quota, index=knowledge_index)
+    else:
+        from api.providers.gemini import GeminiProvider
+
+        provider = GeminiProvider(settings)
