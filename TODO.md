@@ -63,9 +63,10 @@ explicit approval.
 - [x] Prepare the [CDK stack, packaging, and rollout guide](infra/README.md). Synthesize both mock and live templates locally.
 - [x] Package the pinned embedding model and résumé index in the Lambda image and verify offline retrieval.
 - [x] Implement shared DynamoDB quotas and verify simultaneous claims with DynamoDB Local.
-- [ ] Review and commit the deployment draft. Refresh the `portfolio-dev` session and confirm the selected Region and plan in AWS Settings.
+- [x] Review, commit, and push the deployment draft. Verify the active Free plan and renew the `portfolio-dev` session.
 - [ ] Check billing protections. On the Free plan, verify remaining credits and expiration. On Paid, configure the agreed $20 monthly project spend limit if offered and verify it in AWS Settings → Billing. Review any higher required minimum with Saul. Set a $1 budget alert.
-- [ ] Review the bootstrap permissions and stack diff, then deploy the mock preview in `us-east-2` after approval.
+- [x] Create the portfolio deployment and execution roles and runtime permissions boundaries in the IAM-only access stack.
+- [ ] Review the roles in IAM, approve the asset bootstrap and application diff, then deploy the mock preview in `us-east-2`.
 - [ ] Verify the deployed CV, PDF, and mock chat through CloudFront, denial of direct anonymous origin access, and quota enforcement. Measure cold-start latency and memory.
 
 ## Before public launch

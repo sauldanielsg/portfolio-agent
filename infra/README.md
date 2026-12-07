@@ -71,17 +71,38 @@ AI_MODE=mock RAG_ENABLED=false DYNAMO_TEST_PORT=8800 uv run --locked --extra clo
 
 Confirm the selected Region in AWS Settings → View all projects → Overview →
 Additional Info → Region. Check credits and project plan under Billing. CDK
-bootstrap creates IAM roles, an asset bucket, and an ECR repository. Inspect
-the bootstrap execution permissions with the project owner before the first run.
-Use the local `portfolio-dev` CLI profile. From `infra`:
+uses a separate IAM-only stack, `PortfolioPreviewAccess`, in the selected Region.
+It owns the deploy and CloudFormation execution roles and two managed boundaries
+for application roles. Inspect their permissions and trust in IAM. The access
+stack can be synthesized independently from `infra` with
+`CDK_OUTDIR=cdk.out/access node --import tsx access.ts`. For future policy
+updates, deploy its generated template via CloudFormation with
+`CAPABILITY_NAMED_IAM` and the verified `OperatorRoleArn` parameter.
+
+The first application rollout needs a separate asset bootstrap. Generate the
+template from the pinned CLI. It creates portfolio-specific S3 and ECR asset
+storage, publishing roles, and the CDK version parameter. The application
+assembly points to the roles in the access stack. From `infra`, after approval:
 
 ```sh
-project_id=$(aws sts get-caller-identity --profile portfolio-dev --query Account --output text)
-npm run cdk -- bootstrap "aws://$project_id/us-east-2" --profile portfolio-dev
+operator_role=$(aws iam get-role --role-name AccountFullAccessRole --profile portfolio-dev --query Role.Arn --output text)
+node bootstrap-assets.mjs
+aws cloudformation deploy --stack-name PortfolioPreviewAssets --region us-east-2 --profile portfolio-dev \
+  --template-file cdk.out/portfolio-assets.json --capabilities CAPABILITY_NAMED_IAM \
+  --parameter-overrides "OperatorRoleArn=$operator_role"
 export BUILDX_NO_DEFAULT_ATTESTATIONS=1
 npm run cdk -- diff PortfolioPreview --profile portfolio-dev
 npm run cdk -- deploy PortfolioPreview --profile portfolio-dev
 ```
+
+CloudFront assigns opaque IDs to its origin access controls and origin request
+policy. After the first creation, copy their physical IDs from the
+`PortfolioPreview` CloudFormation resources into the access stack synthesis
+context (`previewOacIds` and `previewOriginPolicyIds`, comma-separated).
+Use `npm run cdk -- synth --app "node --import tsx access.ts" --output cdk.out/access -c previewOacIds=ID1,ID2 -c previewOriginPolicyIds=ID3`.
+Apply that access stack update before changing or deleting those objects,
+including cleanup after a failed rollout. Keep the IDs when resynthesizing
+subsequent access updates.
 
 Use the emitted SiteUrl. Check that direct anonymous access to the Lambda URL
 is denied, mock chat succeeds through CloudFront, and a fresh mobile visit to
