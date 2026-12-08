@@ -59,7 +59,7 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, profi
       <footer className="dock">
         {limitNotice && <div className="limit-notice">
           <p role="status">{limitNotice.kind === 'last'
-            ? "My little cursor is getting sleepy :s One more question before my break. Want a peek at the full CV?"
+            ? "My little cursor is getting sleepy 🥴 One more question before my break. Want a peek at the full CV?"
             : <>{limitNotice.kind === 'busy' ? "A few people are typing at once!" : "Time for a tiny power nap :s"} Ask me again at {new Date(limitNotice.until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}. {profile && "You can browse the CV meanwhile."}</>}</p>
           {profile && <button onClick={openPublishedResume}>Open full CV</button>}
         </div>}
