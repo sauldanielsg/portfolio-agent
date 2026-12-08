@@ -17,7 +17,7 @@ from api.usage.quota import Quota
 from api.core.settings import Settings
 
 from api.rag.retrieval import KeywordIndex, KnowledgeIndex
-from api.rag.pipeline import SingleRetrievalRAG
+from api.rag.pipeline import MODEL_TIMEOUT_SECONDS, SingleRetrievalRAG
 import logging
 
 
@@ -64,7 +64,7 @@ class PortfolioAgent:
             google_api_key=settings.gemini_api_key.get_secret_value(),
             max_output_tokens=settings.max_output_tokens,
             max_retries=0,
-            timeout=30,
+            timeout=MODEL_TIMEOUT_SECONDS,
         )
         self.rag_pipeline = None
         if index is not None:

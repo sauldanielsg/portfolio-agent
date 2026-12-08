@@ -2,6 +2,7 @@ import json
 from unittest.mock import MagicMock
 
 import pytest
+from google.genai.errors import ClientError, ServerError
 from pydantic import ValidationError
 
 from api.agents.middleware import DailyLimitReached
@@ -286,3 +287,44 @@ def test_model_call_timings_include_failed_calls(workflow, caplog):
     assert "rag_model_call stage=planner outcome=ok duration_ms=" in caplog.text
     assert "rag_model_call stage=writer outcome=error duration_ms=" in caplog.text
     assert "provider failure" not in caplog.text
+
+
+def test_retries_only_failed_writer_and_reserves_quota(workflow, caplog, monkeypatch):
+    pipeline, _, planner, writer, index, quota = workflow
+    pause = MagicMock()
+    monkeypatch.setattr("api.rag.pipeline.sleep", pause)
+    writer.invoke.side_effect = [
+        ServerError(503, {"error": {"message": "upstream details"}}),
+        writer.invoke.return_value,
+    ]
+
+    response = pipeline.answer("What Python experience?")
+
+    assert response.citations[0].chunkId == "python"
+    planner.invoke.assert_called_once()
+    index.search.assert_called_once()
+    assert writer.invoke.call_count == 2
+    assert writer.invoke.call_args_list[0] == writer.invoke.call_args_list[1]
+    pause.assert_called_once()
+    assert quota.used == 3
+    assert "attempt=1 upstream_status=503" in caplog.text
+    assert "attempt=2" in caplog.text
+    assert "upstream details" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("error", "budget", "attempts"),
+    [(ServerError(503, {}), 75, 2), (ServerError(503, {}), 60, 1), (ClientError(429, {}), 75, 1)],
+)
+def test_planner_retry_limits(workflow, monkeypatch, error, budget, attempts):
+    pipeline, _, planner, writer, _, quota = workflow
+    monkeypatch.setattr("api.rag.pipeline.sleep", MagicMock())
+    monkeypatch.setattr("api.rag.pipeline.MODEL_WORKFLOW_BUDGET_SECONDS", budget)
+    planner.invoke.side_effect = error
+
+    with pytest.raises(type(error)):
+        pipeline.answer("What Python experience?")
+
+    assert planner.invoke.call_count == attempts
+    assert quota.used == attempts
+    writer.invoke.assert_not_called()

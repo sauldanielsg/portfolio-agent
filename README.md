@@ -186,10 +186,11 @@ Resume requests invoke `get_resume` directly after classification and return the
 existing `show_resume` action. Greetings do not search. Only the resume branch can
 set a UI action; generated answers cannot trigger resume rendering.
 
-Each RAG request uses at most two model calls, each reserved against the daily
-quota. Empty searches, greetings, and resume requests use one classification call.
-No retries or agent graph are used in the RAG path. Genuine provider failures and
-exhausted daily quota still use the existing resting-screen error responses.
+A RAG request normally uses one or two model calls. The built-in React question
+skips classification. Empty searches, greetings, and résumé requests use one
+classification call. A transient Gemini server error can retry the failed stage
+once when there is enough time left. Each attempt reserves its own quota slot.
+Persistent provider failures and daily quota exhaustion use the Recharging view.
 
 To inspect retrieval without a Gemini call:
 

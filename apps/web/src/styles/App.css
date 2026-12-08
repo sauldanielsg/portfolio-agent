@@ -19,6 +19,31 @@ h1 { font-size: clamp(2.2rem, 4.8vw, 4.7rem); line-height: 1.08; letter-spacing:
 .message.user { border-color: #63736a; }
 .speaker,.byline,.dates { font: .8rem/1.6 var(--mono); color: var(--muted); }
 .speaker { display: block; margin-bottom: .25rem; }
+.chat-thinking {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+  max-width: 100%;
+  padding: .65rem .9rem;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--tint);
+  font: .94rem/1.4 var(--mono);
+}
+.chat-thinking-prompt { color: var(--accent); }
+.chat-thinking-track {
+  width: 4.5rem;
+  height: .25rem;
+  border-radius: 100px;
+  background: linear-gradient(90deg, var(--accent), #80e6ef, #d6a7ff, #ffd07d, var(--accent));
+  background-size: 200% 100%;
+  animation: chat-thinking-sweep 1.8s linear infinite;
+}
+@keyframes chat-thinking-sweep { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .chat-thinking-track { animation: none; background-size: 100% 100%; }
+}
 .suggestions { display: grid; gap: .6rem; max-width: 30rem; margin-top: 2rem; }
 .suggestions button,.resume-prompt,form { display: flex; align-items: center; gap: 1rem; padding: .85rem 1rem; font: .94rem/1.4 var(--mono); text-align: left; }
 .suggestions b { width: 2ch; }

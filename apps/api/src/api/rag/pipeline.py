@@ -1,10 +1,11 @@
-"""A bounded RAG workflow with at most one planner and one writer call."""
+"""Plan once, retrieve once, and write once, with bounded provider retries."""
 
 import json
 import logging
-from time import perf_counter
+from time import perf_counter, sleep
 from typing import Literal
 
+from google.genai.errors import APIError, ServerError
 from pydantic import BaseModel, Field
 
 from api.agents.middleware import DailyLimitReached
@@ -17,6 +18,11 @@ from api.rag.retrieval import KeywordIndex, KnowledgeIndex
 
 logger = logging.getLogger("portfolio.chat.rag")
 logger.setLevel(logging.INFO)
+
+MODEL_TIMEOUT_SECONDS = 30
+MODEL_WORKFLOW_BUDGET_SECONDS = 75
+RETRY_DELAY_SECONDS = 0.25
+RETRYABLE_SERVER_STATUSES = frozenset({500, 502, 503, 504})
 
 
 class RequestPlan(BaseModel):
@@ -87,24 +93,41 @@ class SingleRetrievalRAG:
             tool for tool in create_portfolio_tools(profile) if tool.name == "get_resume"
         )
 
-    def _invoke(self, stage: Literal["planner", "writer"], runnable, instructions: str, payload: dict):
-        if not self.quota.reserve():
-            raise DailyLimitReached("The AI assistant has reached its daily limit.")
-        # No agent loop, structured-output retries, or model-selected search tools.
+    def _invoke(
+        self, stage: Literal["planner", "writer"], runnable, instructions: str,
+        payload: dict, *, retry_until: float,
+    ):
         messages = [("system", instructions), ("human", json.dumps(payload, ensure_ascii=False))]
-        started = perf_counter()
-        outcome = "error"
-        try:
-            result = runnable.invoke(messages)
-            outcome = "ok"
-            return result
-        finally:
-            logger.info(
-                "rag_model_call stage=%s outcome=%s duration_ms=%.0f",
-                stage, outcome, (perf_counter() - started) * 1000,
-            )
+        for attempt in (1, 2):
+            if not self.quota.reserve():
+                raise DailyLimitReached("The AI assistant has reached its daily limit.")
+            started = perf_counter()
+            outcome = "error"
+            upstream_status = None
+            try:
+                result = runnable.invoke(messages)
+                outcome = "ok"
+                return result
+            except Exception as error:
+                provider_error = error if isinstance(error, APIError) else error.__cause__
+                if isinstance(provider_error, APIError):
+                    upstream_status = provider_error.code
+                if (
+                    attempt == 2
+                    or not isinstance(provider_error, ServerError)
+                    or upstream_status not in RETRYABLE_SERVER_STATUSES
+                    or perf_counter() + RETRY_DELAY_SECONDS >= retry_until
+                ):
+                    raise
+            finally:
+                logger.info(
+                    "rag_model_call stage=%s outcome=%s duration_ms=%.0f attempt=%d upstream_status=%s",
+                    stage, outcome, (perf_counter() - started) * 1000, attempt, upstream_status,
+                )
+            sleep(RETRY_DELAY_SECONDS)
 
     def answer(self, message: str, history: list[ChatMessage] | None = None) -> ChatResponse:
+        deadline = perf_counter() + MODEL_WORKFLOW_BUDGET_SECONDS
         history = history or []
         context = {
             "visitor_question": message,
@@ -115,7 +138,10 @@ class SingleRetrievalRAG:
             plan = RequestPlan(intent="knowledge")
         else:
             plan = RequestPlan.model_validate(
-                self._invoke("planner", self.planner, PLAN_INSTRUCTIONS, context),
+                self._invoke(
+                    "planner", self.planner, PLAN_INSTRUCTIONS, context,
+                    retry_until=deadline - 2 * MODEL_TIMEOUT_SECONDS,
+                ),
             )
 
         if plan.intent == "resume":
@@ -153,6 +179,7 @@ class SingleRetrievalRAG:
         answer = GroundedAnswer.model_validate(self._invoke(
             "writer", self.writer, ANSWER_INSTRUCTIONS,
             {**context, "resolved_question": query, "verified_evidence": evidence},
+            retry_until=deadline - MODEL_TIMEOUT_SECONDS,
         ))
         allowed = {result.chunk.id: result.chunk for result in results}
         if any(chunk_id not in allowed for chunk_id in answer.cited_chunk_ids):

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { SourceCitations } from '../components/SourceCitations';
+import type { Profile } from '../types/profile';
 import type { useChat } from '../hooks/useChat';
 
 type Props = {
@@ -8,12 +9,12 @@ type Props = {
   chat: ReturnType<typeof useChat>;
   inputRef: RefObject<HTMLInputElement | null>;
   profileLoading: boolean;
-  hasProfile: boolean;
+  profile: Profile | null;
   showResume: boolean;
   openPublishedResume: () => void;
 };
 
-export function ChatView({ name, headline, chat, inputRef, profileLoading, hasProfile, showResume, openPublishedResume }: Props) {
+export function ChatView({ name, headline, chat, inputRef, profileLoading, profile, showResume, openPublishedResume }: Props) {
   const { messages, input, setInput, isLoading, error, coolingDown, limitNotice, sendMessage } = chat;
   const logRef = useRef<HTMLDivElement>(null);
   const landing = messages.length === 1;
@@ -23,7 +24,7 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, hasPr
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages]);
+  }, [messages, isLoading]);
 
   return (
     <section className="chat" aria-label="Portfolio assistant">
@@ -37,9 +38,18 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, hasPr
             <div className={`message ${message.role}`} key={index}>
               {!landing && <span className="speaker">{message.role === 'user' ? 'You' : 'Portfolio assistant'}</span>}
               <p>{message.content}</p>
-              {message.role === 'assistant' && <SourceCitations citations={message.citations ?? []} />}
+              {message.role === 'assistant' && <SourceCitations citations={message.citations ?? []} profile={profile} />}
             </div>
           ))}
+        </div>
+        <div role="status" aria-atomic="true">
+          {isLoading && (
+            <div className="chat-thinking">
+              <span className="chat-thinking-prompt" aria-hidden="true">❯</span>
+              <span>Thinking…</span>
+              <span className="chat-thinking-track" aria-hidden="true" />
+            </div>
+          )}
         </div>
         {landing && <div className="suggestions">
           <button onClick={() => void sendMessage(reactQuestion)}><b aria-hidden="true">&lt;/&gt;</b>{reactQuestion}<span aria-hidden="true">›</span></button>
@@ -50,8 +60,8 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, hasPr
         {limitNotice && <div className="limit-notice">
           <p role="status">{limitNotice.kind === 'last'
             ? "My little cursor is getting sleepy :s One more question before my break. Want a peek at the full CV?"
-            : <>{limitNotice.kind === 'busy' ? "A few people are typing at once!" : "Time for a tiny power nap :s"} Ask me again at {new Date(limitNotice.until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}. {hasProfile && "You can browse the CV meanwhile."}</>}</p>
-          {hasProfile && <button onClick={openPublishedResume}>Open full CV</button>}
+            : <>{limitNotice.kind === 'busy' ? "A few people are typing at once!" : "Time for a tiny power nap :s"} Ask me again at {new Date(limitNotice.until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}. {profile && "You can browse the CV meanwhile."}</>}</p>
+          {profile && <button onClick={openPublishedResume}>Open full CV</button>}
         </div>}
         {error && <div className="limit-notice">
           <p role="alert">{error}</p>
@@ -61,7 +71,7 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, hasPr
         <form onSubmit={event => { event.preventDefault(); void sendMessage(input); }}>
           <span aria-hidden="true">❯</span>
           <input ref={inputRef} aria-label="Your message" placeholder="Ask a question…" value={input} onChange={e => setInput(e.target.value)} maxLength={200} disabled={isLoading || coolingDown} />
-          <button aria-label={isLoading ? 'Thinking...' : 'Send'} disabled={isLoading || coolingDown || !input.trim()}>{isLoading ? 'Thinking…' : 'Send ↵'}</button>
+          <button aria-label="Send" disabled={isLoading || coolingDown || !input.trim()}>Send ↵</button>
         </form>
       </footer>
     </section>

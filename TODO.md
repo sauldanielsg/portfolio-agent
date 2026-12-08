@@ -76,7 +76,9 @@ explicit approval.
 - [ ] Add settings-validation tests and startup/configuration checks.
 - [ ] Review input limits, prompt injection, citation handling, and safe errors.
 - [ ] Configure CORS, production secrets, and private document access.
-- [ ] Add CI checks for backend tests, frontend build, and lint.
+- [ ] Run backend tests, the frontend build and lint, and Cypress on pull requests and pushes to main.
+- [ ] Queue a GitHub Actions deployment to `PortfolioPreview` on pushes to main after checks pass. Review the CDK diff, require approval through a main-only production environment, and run one deployment at a time with live Gemini enabled.
+- [ ] Use a GitHub OIDC role scoped to the portfolio deployment environment and stack. Keep the Gemini key in AWS Parameter Store.
 - [x] Add local Cypress regression tests for the CV, downloads, contact links, chat citations, cooldown, and recharging.
 - [ ] Restrict the public chat route to POST at the edge and review IP-based rate limiting and CloudFront pricing-plan eligibility. Verify blocked traffic does not invoke Lambda.
 - [ ] Monitor Lambda invocations, throttles, errors, duration, and usage after launch.

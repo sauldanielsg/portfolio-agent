@@ -31,7 +31,8 @@ then restart the backend and refresh the browser. See
 With RAG enabled, each knowledge request searches once. Empty results return a
 normal "not documented" answer; otherwise one generation call uses the evidence.
 An initial classification/context call preserves follow-ups and resume requests.
-The workflow uses at most two model calls per message, with quota reserved for each.
+A message normally uses one or two model calls. Transient server errors can retry
+the failed stage once when there is time left, with quota reserved for each attempt.
 
 ### Chat limits during local development
 

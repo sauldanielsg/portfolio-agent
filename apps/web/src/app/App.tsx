@@ -92,7 +92,7 @@ function App() {
         </>
       ) : (
         <ChatView name={name} headline={headline} chat={chat} inputRef={inputRef}
-          profileLoading={profileLoading} hasProfile={Boolean(profile)} showResume={showResume}
+          profileLoading={profileLoading} profile={profile} showResume={showResume}
           openPublishedResume={openPublishedResume} />
       )}
     </main>

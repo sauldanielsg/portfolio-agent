@@ -111,3 +111,51 @@ it('offers the CV when the gateway times out', () => {
   cy.contains('article h1', 'Saul').should('be.visible')
   cy.get('@gatewayTimeout.all').should('have.length', 1)
 })
+
+it('groups citations from the same role and shows its dates once', () => {
+  cy.fixture('default/profile.json').then(profile => {
+    const job = profile.experience.find(entry => entry.id === 'intuit')
+    const prefix = `${profile.name} worked as ${job.title} at ${job.company}, ${job.startDate} to ${job.endDate}. `
+    const highlights = job.highlights.slice(0, 2)
+    cy.intercept('POST', chat, {
+      body: {
+        message: 'Saul built React experiences at Intuit.',
+        citations: highlights.map((highlight, index) => ({
+          chunkId: `default:experience:intuit:${index}`,
+          sourceId: 'experience:intuit',
+          documentVersion: 'test',
+          title: `${job.company} — ${job.title}`,
+          text: prefix + highlight,
+        })),
+      },
+    })
+
+    cy.visit('/')
+    cy.contains('button', 'What has Saul built with React?').click()
+    cy.get('[aria-label="Answer sources"]').within(() => {
+      cy.get('summary').should('have.length', 1)
+        .and('contain.text', `${job.startDate} – ${job.endDate}`).click()
+      cy.get('blockquote').should('have.length', 2).each(($quote, index) => {
+        expect($quote.text()).to.equal(highlights[index])
+      })
+    })
+  })
+})
+
+it('shows the thinking indicator until the chat answer arrives', () => {
+  let respond
+  cy.intercept('POST', chat, req => new Cypress.Promise(resolve => {
+    respond = () => {
+      req.reply({ message: 'Saul built React experiences at Intuit.', citations: [] })
+      resolve()
+    }
+  }))
+  cy.viewport(375, 667)
+  cy.visit('/')
+  cy.contains('button', 'What has Saul built with React?').click()
+  cy.contains('[role="status"]', 'Thinking…').should('be.visible')
+  cy.contains('button', 'Send').should('be.disabled')
+  cy.then(() => respond())
+  cy.contains('[role="log"]', 'Saul built React experiences at Intuit.').should('be.visible')
+  cy.contains('[role="status"]', 'Thinking…').should('not.exist')
+})
