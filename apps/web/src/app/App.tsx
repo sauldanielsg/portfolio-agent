@@ -19,7 +19,7 @@ function App() {
 
   const [dismissedCooldown, setDismissedCooldown] = useState<number | null>(null);
 
-  const dockRef = useRef<HTMLButtonElement>(null);
+  const cvBackRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const restoreFocus = useRef(false);
 
@@ -50,7 +50,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (isChatMinimized) dockRef.current?.focus();
+    if (isChatMinimized) cvBackRef.current?.focus();
     else if (restoreFocus.current && !unavailableMessage) {
       inputRef.current?.focus();
       restoreFocus.current = false;
@@ -70,7 +70,7 @@ function App() {
   return (
     <main className="terminal">
       <header className="titlebar">
-        <span className="window-mark" aria-hidden="true">▣</span>
+        <span className="window-mark" aria-hidden="true">❯</span>
         <span>{name.split(' ')[0].toLowerCase()}@portfolio</span>
         <span className="path">~/{directory}</span>
         <nav className="header-links" aria-label="Portfolio">
@@ -83,11 +83,20 @@ function App() {
           onBack={() => { restoreFocus.current = true; setDismissedCooldown(notice?.until ?? null); setUnavailableMessage(null); }} />
       ) : cvOpen ? (
         <>
-          {profile ? <ResumeView profile={profile} /> : <div className="cv-status">
-            {profileLoading ? <p role="status">Loading CV…</p> : <p role="alert">{profileError ?? 'Could not load the resume.'} <a href="/cv">Retry</a></p>}
-          </div>}
-          <footer className="dock">
-            <button className="resume-prompt" ref={dockRef} onClick={continueConversation}><span aria-hidden="true">❯</span> Continue conversation <span aria-hidden="true">↵</span></button>
+          {profile ? <ResumeView profile={profile} /> : (
+            <div className="cv-status">
+              {profileLoading ? <p role="status">Loading CV…</p> : <p role="alert">{profileError ?? 'Could not load the resume.'} <a href="/cv">Retry</a></p>}
+            </div>
+          )}
+          <footer className="dock cv-dock">
+            <nav aria-label="CV actions">
+              <button className="portfolio-button primary-outline" ref={cvBackRef} onClick={continueConversation}>
+                <span className="terminal-prompt" aria-hidden="true">←</span> Back to chat
+              </button>
+              <a className="portfolio-button" href="/Saul_Silva_Resume_Full_Stack.pdf" download>
+                Download résumé (PDF)
+              </a>
+            </nav>
           </footer>
         </>
       ) : (

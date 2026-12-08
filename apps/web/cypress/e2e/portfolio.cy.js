@@ -49,7 +49,7 @@ it('keeps the conversation and its source when returning from the CV', () => {
   cy.contains('blockquote', passage).should('be.visible')
   cy.get(input).type('Show my CV{enter}')
   cy.location('pathname').should('equal', '/cv')
-  cy.contains('button', 'Continue conversation').click()
+  cy.contains('button', 'Back to chat').click()
   cy.location('pathname').should('equal', '/')
   cy.contains('[role="log"]', question).should('be.visible')
   cy.contains('summary', 'Intuit').click()
@@ -158,4 +158,28 @@ it('shows the thinking indicator until the chat answer arrives', () => {
   cy.then(() => respond())
   cy.contains('[role="log"]', 'Saul built React experiences at Intuit.').should('be.visible')
   cy.contains('[role="status"]', 'Thinking…').should('not.exist')
+})
+
+it('opens the CV directly and returns to chat on mobile', () => {
+  cy.viewport(375, 667)
+  cy.visit('/')
+  cy.contains('button', 'View CV').should('be.visible').and('be.enabled').click()
+  cy.location('pathname').should('equal', '/cv')
+  cy.contains('button', 'Back to chat').should('be.visible')
+  cy.contains('a', 'Download résumé (PDF)').should('be.visible')
+  cy.get('.experience').find('.job').should('have.length', 4)
+  cy.get('.cv').then(([$cv]) => {
+    expect($cv.scrollHeight).to.be.greaterThan($cv.clientHeight)
+    expect($cv.scrollWidth).to.equal($cv.clientWidth)
+  })
+  cy.get('.titlebar').within(() => {
+    cy.contains('button', 'Contact Saul').should('be.visible')
+    cy.get('[aria-label="CV actions"]').should('not.exist')
+  })
+  cy.get('.cv').scrollTo('bottom')
+  cy.get('footer [aria-label="CV actions"]').within(() => {
+    cy.contains('a', 'Download résumé (PDF)').should('be.visible')
+    cy.contains('button', 'Back to chat').should('be.visible').click()
+  })
+  cy.location('pathname').should('equal', '/')
 })

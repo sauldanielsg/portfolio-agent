@@ -18,7 +18,6 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, profi
   const { messages, input, setInput, isLoading, error, coolingDown, limitNotice, sendMessage } = chat;
   const logRef = useRef<HTMLDivElement>(null);
   const landing = messages.length === 1;
-  const resumeRequest = `Show me ${name.split(' ')[0]}’s full resume`;
   const reactQuestion = `What has ${name.split(' ')[0]} built with React?`;
 
   useEffect(() => {
@@ -30,13 +29,14 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, profi
     <section className="chat" aria-label="Portfolio assistant">
       <div className="transcript" ref={logRef}>
         <div className={landing ? 'intro' : 'intro compact'}>
-          <div className="signal" aria-hidden="true">❯<i /></div>
           <h1>{name}</h1><p className="headline">{headline}</p>
+          {landing && <button className="portfolio-button primary-outline" disabled={profileLoading} onClick={openPublishedResume}>View CV</button>}
         </div>
         <div role="log" aria-label="Conversation" aria-live="polite">
           {messages.map((message, index) => (
-            <div className={`message ${message.role}`} key={index}>
+            <div className={`message ${message.role}${landing ? ' welcome-message' : ''}`} key={index}>
               {!landing && <span className="speaker">{message.role === 'user' ? 'You' : 'Portfolio assistant'}</span>}
+              {landing && <span className="welcome-prompt" aria-hidden="true">❯_</span>}
               <p>{message.content}</p>
               {message.role === 'assistant' && <SourceCitations citations={message.citations ?? []} profile={profile} />}
             </div>
@@ -52,8 +52,7 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, profi
           )}
         </div>
         {landing && <div className="suggestions">
-          <button onClick={() => void sendMessage(reactQuestion)}><b aria-hidden="true">&lt;/&gt;</b>{reactQuestion}<span aria-hidden="true">›</span></button>
-          <button disabled={profileLoading} onClick={() => void sendMessage(resumeRequest)}><b aria-hidden="true">≡</b>Show {name.split(' ')[0]}’s CV<span aria-hidden="true">›</span></button>
+          <button onClick={() => void sendMessage(reactQuestion)}>{reactQuestion}</button>
         </div>}
       </div>
       <footer className="dock">
