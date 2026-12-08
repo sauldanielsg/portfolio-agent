@@ -186,9 +186,11 @@ Resume requests invoke `get_resume` directly after classification and return the
 existing `show_resume` action. Greetings do not search. Only the resume branch can
 set a UI action; generated answers cannot trigger resume rendering.
 
-A RAG request normally uses one or two model calls. The built-in React question
-skips classification. Empty searches, greetings, and résumé requests use one
-classification call. A transient Gemini server error can retry the failed stage
+A RAG request normally uses one or two model calls. Recognized standalone React
+and Python questions skip classification. The built-in React suggestion and
+the standalone Python experience question cache their cited answers in the
+current API process for the active profile version. Cache hits use no model calls. Empty searches, greetings, and résumé requests
+that require classification use one call. A transient Gemini server error can retry the failed stage
 once when there is enough time left. Each attempt reserves its own quota slot.
 Persistent provider failures and daily quota exhaustion use the Recharging view.
 

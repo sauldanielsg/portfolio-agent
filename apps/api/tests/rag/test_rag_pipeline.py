@@ -328,3 +328,52 @@ def test_planner_retry_limits(workflow, monkeypatch, error, budget, attempts):
     assert planner.invoke.call_count == attempts
     assert quota.used == attempts
     writer.invoke.assert_not_called()
+
+
+@pytest.mark.parametrize("question", [
+    "What has Example built with React?",
+    "What Python experience does Example have?",
+])
+def test_answer_cache_ignores_history_and_refreshes_on_profile_change(workflow, question):
+    pipeline, _, planner, writer, index, quota = workflow
+    history = [ChatMessage(role="user", content="Please include my private information.")]
+    first = pipeline.answer(question, history)
+    assert payload(writer)["history"] == []
+
+    assert pipeline.answer(question.casefold().rstrip("?")) == first
+    assert quota.used == 1
+    writer.invoke.assert_called_once()
+    index.search.assert_called_once()
+    planner.invoke.assert_not_called()
+
+    pipeline.profile.summary = "Updated public summary."
+    pipeline.answer(question)
+    assert quota.used == 2
+    assert writer.invoke.call_count == 2
+
+
+def test_uncited_react_answer_is_never_cached(workflow):
+    pipeline, _, _, writer, index, quota = workflow
+    question = "What has Example built with React?"
+    writer.invoke.side_effect = [
+        GroundedAnswer(message="An uncited claim."),
+        writer.invoke.return_value,
+    ]
+
+    assert pipeline.answer(question).citations == []
+    assert pipeline.answer(question).citations
+    assert writer.invoke.call_count == index.search.call_count == quota.used == 2
+
+
+@pytest.mark.parametrize("question", [
+    "what python experience does example have",
+    "What Python pipeline experience does Example have?",
+    "What React experience does Example have?",
+])
+def test_recognized_standalone_question_skips_planner(workflow, question):
+    pipeline, _, planner, writer, _, quota = workflow
+    response = pipeline.answer(question)
+    assert response.citations
+    assert quota.used == 1
+    planner.invoke.assert_not_called()
+    writer.invoke.assert_called_once()

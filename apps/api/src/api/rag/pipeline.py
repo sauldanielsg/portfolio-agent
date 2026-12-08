@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from api.agents.middleware import DailyLimitReached
 from api.agents.tools import create_portfolio_tools
+from api.rag.knowledge import get_profile_version
 from api.schemas.profile import Profile
 from api.schemas.chat import ChatMessage, ChatResponse, Citation
 from api.usage.quota import Quota
@@ -85,7 +86,19 @@ class SingleRetrievalRAG:
         self.profile = profile
         self.index = index
         first_name = profile.name.split(" ", 1)[0]
-        self.react_suggestion = f"What has {first_name} built with React?"
+        self.cacheable_questions = {
+            f"What has {first_name} built with React?": "react",
+            f"What Python experience does {first_name} have?": "python",
+        }
+        self.answer_cache: dict[str, tuple[str, ChatResponse]] = {}
+        questions = (
+            *self.cacheable_questions,
+            f"What React experience does {first_name} have?",
+            f"What Python pipeline experience does {first_name} have?",
+        )
+        self.standalone_questions = {
+            question.rstrip("?").casefold(): question for question in questions
+        }
         self.quota = quota
         self.planner = model.with_structured_output(RequestPlan, method="json_schema")
         self.writer = model.with_structured_output(GroundedAnswer, method="json_schema")
@@ -128,13 +141,24 @@ class SingleRetrievalRAG:
 
     def answer(self, message: str, history: list[ChatMessage] | None = None) -> ChatResponse:
         deadline = perf_counter() + MODEL_WORKFLOW_BUDGET_SECONDS
+        query = message.strip()
+        standalone_question = self.standalone_questions.get(query.rstrip("?").casefold())
+        cache_version = None
+        cache_key = self.cacheable_questions.get(standalone_question or "")
+        if cache_key is not None:
+            cache_version = get_profile_version(self.profile)
+            cached = self.answer_cache.get(cache_key)
+            if cached is not None and cached[0] == cache_version:
+                logger.info("rag_answer_cache outcome=hit topic=%s", cache_key)
+                return cached[1]
+
         history = history or []
         context = {
-            "visitor_question": message,
-            "history": [entry.model_dump() for entry in history],
+            "visitor_question": standalone_question or message,
+            "history": [] if standalone_question else [entry.model_dump() for entry in history],
         }
-        query = message.strip()
-        if query == self.react_suggestion:
+        if standalone_question:
+            query = standalone_question
             plan = RequestPlan(intent="knowledge")
         else:
             plan = RequestPlan.model_validate(
@@ -212,4 +236,7 @@ class SingleRetrievalRAG:
                 text=chunk.text,
             ))
         # Only the resume branch can request a UI action. Generated text cannot.
-        return ChatResponse(message=answer.message, citations=citations)
+        response = ChatResponse(message=answer.message, citations=citations)
+        if cache_key is not None and cache_version is not None:
+            self.answer_cache[cache_key] = (cache_version, response)
+        return response
