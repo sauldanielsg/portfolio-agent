@@ -35,26 +35,25 @@ if settings.rag_enabled:
             "RAG requires AI_MODE=gemini and AGENT_BACKEND=langchain"
         )
 
-    from api.rag.knowledge import get_profile_version
-    from api.rag.retrieval import KnowledgeIndex
-    from api.rag.local_embedder import LocalEmbedder
+    from api.rag.knowledge import build_profile_chunks, get_profile_version
 
-    embedder = LocalEmbedder()
+    document_version = get_profile_version(profile)
+    if settings.rag_retrieval == "keyword":
+        from api.rag.retrieval import KeywordIndex
 
-    index_path = (
-        PROJECT_ROOT
-        / "artifacts"
-        / profile.profileId
-        / "index.json"
-    )
+        knowledge_index = KeywordIndex(build_profile_chunks(profile, document_version))
+    else:
+        from api.rag.local_embedder import LocalEmbedder
+        from api.rag.retrieval import KnowledgeIndex
 
-    knowledge_index = KnowledgeIndex.load(
-        index_path,
-        embedder,
-        profile_id=profile.profileId,
-        document_version=get_profile_version(profile),
-        embedding_model=embedder.model_id,
-    )
+        embedder = LocalEmbedder()
+        knowledge_index = KnowledgeIndex.load(
+            PROJECT_ROOT / "artifacts" / profile.profileId / "index.json",
+            embedder,
+            profile_id=profile.profileId,
+            document_version=document_version,
+            embedding_model=embedder.model_id,
+        )
 
 provider = None
 portfolio_agent = None

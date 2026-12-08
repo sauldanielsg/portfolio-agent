@@ -55,8 +55,34 @@ def cosine_similarity(
 
 class SearchResult(BaseModel):
     chunk: KnowledgeChunk
-    # Hybrid ranking score, not a confidence probability or raw cosine score.
+    # Retrieval ranking score, not a confidence probability or raw cosine score.
     score: float
+
+class KeywordIndex:
+    def __init__(self, chunks: list[KnowledgeChunk]):
+        self.chunks = tuple(chunks)
+        self.chunk_terms = tuple(search_terms(chunk.text) for chunk in self.chunks)
+        self.common_terms = set.intersection(*self.chunk_terms) if self.chunk_terms else set()
+
+    def search(self, query: str, top_k: int = 3) -> list[SearchResult]:
+        if not query.strip():
+            raise ValueError("Search query must not be empty")
+        if top_k < 1:
+            raise ValueError("top_k must be positive")
+
+        terms = search_terms(query) - QUERY_STOP_WORDS - self.common_terms
+        results = []
+        for chunk, words in zip(self.chunks, self.chunk_terms):
+            matches = terms & words
+            if matches:
+                results.append(SearchResult(chunk=chunk, score=len(matches) / len(terms)))
+
+        return sorted(
+            results,
+            key=lambda result: (result.score, result.chunk.source_id.startswith("experience:")),
+            reverse=True,
+        )[:top_k]
+
 
 class KnowledgeIndex:
     def __init__(

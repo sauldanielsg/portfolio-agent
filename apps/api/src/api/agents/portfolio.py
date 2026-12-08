@@ -16,7 +16,7 @@ from api.schemas.chat import ChatMessage, ChatResponse
 from api.usage.quota import Quota
 from api.core.settings import Settings
 
-from api.rag.retrieval import KnowledgeIndex
+from api.rag.retrieval import KeywordIndex, KnowledgeIndex
 from api.rag.pipeline import SingleRetrievalRAG
 import logging
 
@@ -54,7 +54,7 @@ class PortfolioAgent:
         settings: Settings,
         profile: Profile,
         quota: Quota,
-        index: KnowledgeIndex | None = None,
+        index: KeywordIndex | KnowledgeIndex | None = None,
     ):
         if settings.gemini_api_key is None or not settings.gemini_model:
             raise ValueError("Gemini requires an API key and model")

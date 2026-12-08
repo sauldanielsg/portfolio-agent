@@ -13,6 +13,10 @@ See the root README for configuration and frontend setup.
 
 For LangChain with local RAG, configure `.env` with `AI_MODE=gemini`,
 `AGENT_BACKEND=langchain`, and `RAG_ENABLED=true`, plus your key and model.
+Start with the same `uv run uvicorn` command above without the mock overrides.
+The default keyword search builds from the profile at startup.
+
+To try semantic retrieval locally, set `RAG_RETRIEVAL=embedding` and run:
 
 ```bash
 uv sync --extra local-embeddings

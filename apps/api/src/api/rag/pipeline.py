@@ -11,7 +11,7 @@ from api.agents.tools import create_portfolio_tools
 from api.schemas.profile import Profile
 from api.schemas.chat import ChatMessage, ChatResponse, Citation
 from api.usage.quota import Quota
-from api.rag.retrieval import KnowledgeIndex
+from api.rag.retrieval import KeywordIndex, KnowledgeIndex
 
 
 logger = logging.getLogger("uvicorn.error")
@@ -73,7 +73,7 @@ Do not put citation markup in message; the application displays sources separate
 
 
 class SingleRetrievalRAG:
-    def __init__(self, model, profile: Profile, index: KnowledgeIndex, quota: Quota):
+    def __init__(self, model, profile: Profile, index: KeywordIndex | KnowledgeIndex, quota: Quota):
         self.profile = profile
         self.index = index
         self.quota = quota

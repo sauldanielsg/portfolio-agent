@@ -31,9 +31,9 @@ docker run --rm -i --platform linux/amd64 --network none --read-only --tmpfs /tm
   --entrypoint /var/lang/bin/python3.12 portfolio-api:review - < infra/smoke_image.py
 ```
 
-The image builds its own versioned index and caches the pinned CPU embedding
-model. The smoke test runs the packaged Lambda handler and performs real
-retrieval offline. See the web README for the Cypress suite.
+The image packages the published profile and builds a keyword index at startup
+when RAG is enabled. The smoke test runs the packaged Lambda handler and checks
+keyword retrieval offline. See the web README for the Cypress suite.
 
 To exercise persistence and simultaneous reservations without AWS, start
 DynamoDB Local in one terminal:

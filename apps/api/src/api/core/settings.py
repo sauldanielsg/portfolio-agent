@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     agent_backend: Literal["sdk", "langchain"] = "sdk"
 
     rag_enabled: bool = False
+    rag_retrieval: Literal["keyword", "embedding"] = "keyword"
 
     @model_validator(mode="after")
     def validate_configuration(self):

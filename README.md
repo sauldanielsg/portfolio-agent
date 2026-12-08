@@ -145,7 +145,11 @@ Verify model availability and free-tier eligibility for your Google project
 before making live calls. The model above worked during local development;
 availability and pricing can change.
 
-Install the optional local embedding dependencies and build the index:
+Keyword retrieval is the default. It builds a searchable index from the published
+profile at startup. Start it with `uv run uvicorn api.main:app --app-dir src --reload`.
+
+To experiment with semantic retrieval locally, set `RAG_RETRIEVAL=embedding`,
+then install the optional embedding dependencies and build the index:
 
 ```bash
 uv sync --extra local-embeddings
@@ -164,7 +168,7 @@ Start the backend with the same optional dependencies:
 uv run --extra local-embeddings uvicorn api.main:app --app-dir src --reload
 ```
 
-At startup, the backend loads the profile and saved index and checks the profile
+In embedding mode, the backend loads the profile and saved index and checks the profile
 version and embedding model. RAG requires both Gemini mode and the LangChain
 backend. Loading does not re-embed documents; searches embed the query locally.
 
