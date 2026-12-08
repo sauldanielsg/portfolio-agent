@@ -8,13 +8,12 @@ type Props = {
   headline: string;
   chat: ReturnType<typeof useChat>;
   inputRef: RefObject<HTMLInputElement | null>;
-  profileLoading: boolean;
   profile: Profile | null;
   showResume: boolean;
   openPublishedResume: () => void;
 };
 
-export function ChatView({ name, headline, chat, inputRef, profileLoading, profile, showResume, openPublishedResume }: Props) {
+export function ChatView({ name, headline, chat, inputRef, profile, showResume, openPublishedResume }: Props) {
   const { messages, input, setInput, isLoading, error, coolingDown, limitNotice, sendMessage } = chat;
   const logRef = useRef<HTMLDivElement>(null);
   const landing = messages.length === 1;
@@ -30,7 +29,6 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, profi
       <div className="transcript" ref={logRef}>
         <div className={landing ? 'intro' : 'intro compact'}>
           <h1>{name}</h1><p className="headline">{headline}</p>
-          {landing && <button className="portfolio-button primary-outline" disabled={profileLoading} onClick={openPublishedResume}>View CV</button>}
         </div>
         <div role="log" aria-label="Conversation" aria-live="polite">
           {messages.map((message, index) => (

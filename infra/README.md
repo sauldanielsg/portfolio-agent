@@ -118,6 +118,14 @@ model's free-tier limits in AI Studio. Run the diff and deploy steps with
 cold start. Omit that flag for a mock release. To roll back code, build assets
 from the previous reviewed revision and redeploy it with the intended mode.
 
+Build the live frontend with the portfolio's public booking link:
+
+```sh
+VITE_MEETING_URL=https://cal.com/saul-silva-6muynw/intro-call npm run assets
+```
+
+The Cloudflare Worker in `cloudflare/` serves `saulsilva.dev` by forwarding to the CloudFront site. A normal CDK release updates the site behind that Worker.
+
 Keep the first release manual. The same build and CDK commands can later run
 behind a protected GitHub environment with a main-branch restriction, approval,
 and an OIDC deployment role scoped to this repository. No AWS access keys

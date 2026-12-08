@@ -19,7 +19,6 @@
 .intro h1 { font-size: clamp(2rem, 4.5vw, 4rem); }
 h1 { line-height: 1.1; letter-spacing: -.04em; }
 .headline { font-size: clamp(1rem, 2.2vw, 1.65rem); margin-top: .45rem; color: var(--accent); font-weight: 600; }
-.intro .portfolio-button { margin-top: 1.4rem; }
 .intro.compact { padding: 0 0 1rem; text-align: left; }
 .compact h1 { font-size: 1.7rem; }
 .compact .headline { font-size: 1rem; color: var(--muted); }
@@ -100,6 +99,39 @@ h1 { line-height: 1.1; letter-spacing: -.04em; }
   color: var(--accent);
   font: .9rem/1.4 var(--mono);
   text-align: left;
+}
+.portfolio-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: clamp(22px, 4vw, 56px) max(clamp(16px, 4vw, 48px), calc((100% - 63rem) / 2));
+}
+.portfolio-page h1 { font-size: clamp(2rem, 3.8vw, 3.5rem); }
+.portfolio-copy { max-width: 62ch; }
+.portfolio-copy p { margin: 1rem 0; color: var(--muted); }
+.portfolio-copy a { margin: 0 .5rem .5rem 0; }
+.about-page {
+  display: grid;
+  align-content: start;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, 19rem);
+  column-gap: clamp(1rem, 4vw, 3rem);
+}
+.about-photo {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center bottom;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+@media (max-width: 600px) {
+  .about-page { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
+  .about-photo { grid-column: auto; grid-row: auto; max-width: 15rem; }
 }
 .dock {
   flex: none;
@@ -200,7 +232,9 @@ blockquote { margin: .5rem 0; padding: .7rem 1rem; background: var(--tint); }
 .header-links { display: flex; align-items: center; gap: .85rem; margin-left: auto; }
 .header-links a,.cv-status a { color: var(--accent); }
 .header-links button { padding: .35rem .65rem; color: var(--accent); }
-.contact-menu nav { position: fixed; inset: 5.2rem max(1rem, calc((100vw - 78rem) / 2 + 1.5rem), 3vw) auto auto; margin: 0; padding: .35rem; background: #111315; color: inherit; border: 1px solid var(--edge); border-radius: 6px; font: .9rem/1.5 var(--mono); max-width: calc(100vw - 2rem); }
+.header-popover { position: fixed; inset: 5.2rem max(1rem, calc((100vw - 78rem) / 2 + 1.5rem), 3vw) auto auto; margin: 0; padding: .35rem; background: #111315; color: inherit; border: 1px solid var(--edge); border-radius: 6px; font: .9rem/1.5 var(--mono); max-width: calc(100vw - 2rem); }
+.header-popover button { display: block; width: 100%; min-height: 44px; border: 0; text-align: left; }
+.header-popover button:hover { background: var(--tint); }
 .contact-menu a { display: block; padding: .65rem .85rem; text-decoration: none; }
 .contact-menu a:hover { background: var(--tint); }
 .contact-menu a span { display: block; color: var(--muted); }
@@ -209,5 +243,6 @@ blockquote { margin: .5rem 0; padding: .7rem 1rem; background: var(--tint); }
   .titlebar { flex-wrap: wrap; padding: .5rem .65rem; gap: .4rem; }
   .header-links { gap: .55rem; }
   .window-mark { display: none; }
-  .contact-menu nav { top: 3.5rem; }
+  .header-popover { top: 3.5rem; }
 }
+@media (max-width: 350px) { .header-popover { top: 5.2rem; } }

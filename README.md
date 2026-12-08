@@ -65,6 +65,8 @@ npm run dev
 ```
 
 Open the URL printed by Vite. API documentation is at http://localhost:8000/docs.
+
+To enable scheduling on `/meet`, set `VITE_MEETING_URL` before starting Vite or building the frontend. Use a public scheduling link configured to require your approval before confirming meetings. The page offers an email link when the booking URL is unset.
 Ask for a resume to display it and minimize the conversation.
 
 To test the resting screen, restart the backend with:

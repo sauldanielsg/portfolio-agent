@@ -64,7 +64,7 @@ const url = chat.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.AWS_IAM }
 const rewrite = new cf.Function(stack, 'StaticRoutes', {
   code: cf.FunctionCode.fromInline(`function handler(event) {
     var r = event.request;
-    if (r.uri === '/cv' || r.uri === '/cv/') r.uri = '/index.html';
+    if (['/cv', '/about', '/meet'].indexOf(r.uri.replace(/\\/$/, '')) !== -1) r.uri = '/index.html';
     if (r.uri === '/api/v1/profile') r.uri = '/profile.json';
     return r;
   }`),
