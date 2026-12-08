@@ -4,7 +4,7 @@ import type { ChatResponse, Message } from '../types/chat';
 export function useChat(openPublishedResume: () => void, setUnavailableMessage: (message: string) => void) {
   const [messages, setMessages] = useState<Message[]>([{
     role: 'assistant',
-    content: 'Hi! Ask me about my full-stack experience or request my resume.'
+    content: "Hi! Ask me about Saul’s full-stack experience, or ask to see his CV."
   }]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);

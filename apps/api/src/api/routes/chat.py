@@ -101,5 +101,5 @@ def answer_question(request: ChatRequest) -> ChatResponse:
             runtime.logger.warning('Gemini request failed: category=%s cause=%s status=%s', str(error), type(cause).__name__ if cause else 'none', getattr(cause, 'code', 'none'))
             raise HTTPException(status_code=503, detail={'error': 'AI_UNAVAILABLE', 'message': "I'm taking a break. Please check back later."}) from error
     if 'resume' in request.message.lower():
-        return ChatResponse(message='Here is my full-stack resume.', action='show_resume')
-    return ChatResponse(message='Ask me about my full-stack experience, or ask to see my resume.')
+        return ChatResponse(message=f"Here is {runtime.profile.name.split()[0]}’s full-stack resume.", action='show_resume')
+    return ChatResponse(message=f"Ask me about {runtime.profile.name.split()[0]}’s full-stack experience or résumé.")

@@ -46,7 +46,7 @@ def test_resume_request_returns_render_action(client, message):
     response = client.post("/api/v1/chat", json={"message": message})
     assert response.status_code == 200
     assert response.json() == {
-        "message": "Here is my full-stack resume.",
+        "message": "Here is Saul’s full-stack resume.",
         "action": "show_resume",
         "citations": [],
     }

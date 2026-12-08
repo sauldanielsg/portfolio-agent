@@ -27,7 +27,7 @@ h1 { font-size: clamp(2.2rem, 4.8vw, 4.7rem); line-height: 1.08; letter-spacing:
 form,.resume-prompt { width: 100%; border: 1px solid var(--edge); border-radius: 6px; background: #090b0d; min-height: 3.2rem; }
 form { padding-block: .35rem; }
 form:focus-within { border-color: var(--accent); }
-form input { flex: 1; width: 0; background: transparent; border: 0; outline: none; color: inherit; }
+form input { font-size: max(16px, 1em); flex: 1; width: 0; background: transparent; border: 0; outline: none; color: inherit; }
 form button,.minimize { padding: .45rem .75rem; }
 form button:disabled { color: var(--muted); }
 .minimize,[role=alert] { margin-bottom: .5rem; }

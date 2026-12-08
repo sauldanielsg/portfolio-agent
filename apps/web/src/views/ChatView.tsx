@@ -17,6 +17,7 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, hasPr
   const { messages, input, setInput, isLoading, error, coolingDown, limitNotice, sendMessage } = chat;
   const logRef = useRef<HTMLDivElement>(null);
   const landing = messages.length === 1;
+  const resumeRequest = `Show me ${name.split(' ')[0]}’s full resume`;
   const reactQuestion = `What has ${name.split(' ')[0]} built with React?`;
 
   useEffect(() => {
@@ -42,7 +43,7 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, hasPr
         </div>
         {landing && <div className="suggestions">
           <button onClick={() => void sendMessage(reactQuestion)}><b aria-hidden="true">&lt;/&gt;</b>{reactQuestion}<span aria-hidden="true">›</span></button>
-          <button disabled={profileLoading} onClick={() => void sendMessage('Show me the full resume')}><b aria-hidden="true">≡</b>Show full CV<span aria-hidden="true">›</span></button>
+          <button disabled={profileLoading} onClick={() => void sendMessage(resumeRequest)}><b aria-hidden="true">≡</b>Show {name.split(' ')[0]}’s CV<span aria-hidden="true">›</span></button>
         </div>}
       </div>
       <footer className="dock">
