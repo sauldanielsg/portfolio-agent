@@ -1,4 +1,5 @@
 import portrait from '../assets/saul-and-dog.webp';
+import toptalWordmark from '../assets/toptal-wordmark.svg';
 
 export function AboutView() {
   return (
@@ -8,6 +9,15 @@ export function AboutView() {
       <div className="portfolio-copy">
         <p>I’m Saul, a full-stack software engineer. I enjoy building tools that people can use every day, from reusable React components to backend services and data pipelines.</p>
         <p>I like working across those layers because they inform each other. Building this portfolio gave me a chance to bring them together and learn how to make an AI assistant answer from my résumé.</p>
+        <a
+          className="portfolio-button toptal-badge"
+          href="https://www.toptal.com/developers/resume/saul-silva#vZGdEE"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img src={toptalWordmark} alt="Toptal" width={60} height={17} />
+          <span>Top 3% Talent</span>
+        </a>
       </div>
     </article>
   );

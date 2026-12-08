@@ -110,6 +110,8 @@ h1 { line-height: 1.1; letter-spacing: -.04em; }
 .portfolio-copy { max-width: 62ch; }
 .portfolio-copy p { margin: 1rem 0; color: var(--muted); }
 .portfolio-copy a { margin: 0 .5rem .5rem 0; }
+.portfolio-copy .toptal-badge { gap: .5rem; padding: .35rem .6rem; font-size: .85rem; }
+.toptal-badge img { box-sizing: content-box; padding: .2rem .3rem; background: #fff; border-radius: 3px; }
 .about-page {
   display: grid;
   align-content: start;
@@ -131,7 +133,7 @@ h1 { line-height: 1.1; letter-spacing: -.04em; }
 }
 @media (max-width: 600px) {
   .about-page { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
-  .about-photo { grid-column: auto; grid-row: auto; max-width: 15rem; }
+  .about-photo { grid-column: auto; grid-row: auto; justify-self: center; max-width: 15rem; }
 }
 .dock {
   flex: none;
