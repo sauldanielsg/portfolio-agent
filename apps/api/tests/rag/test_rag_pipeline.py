@@ -259,3 +259,30 @@ def test_source_label_and_evidence_come_from_profile_and_retrieved_chunk(workflo
     assert citation.title == "Example Co — Engineer"
     assert citation.text == index.search.return_value[0].chunk.text
     assert citation.documentVersion == "v1"
+
+
+def test_react_suggestion_uses_one_grounded_model_call(workflow, caplog):
+    pipeline, _, planner, writer, index, quota = workflow
+    suggestion = "What has Example built with React?"
+
+    response = pipeline.answer(suggestion)
+
+    planner.invoke.assert_not_called()
+    index.search.assert_called_once_with(suggestion, top_k=3)
+    writer.invoke.assert_called_once()
+    assert quota.used == 1
+    assert response.citations[0].chunkId == "python"
+    assert "rag_model_call stage=writer outcome=ok duration_ms=" in caplog.text
+    assert suggestion not in caplog.text
+
+
+def test_model_call_timings_include_failed_calls(workflow, caplog):
+    pipeline, _, _, writer, _, _ = workflow
+    writer.invoke.side_effect = RuntimeError("provider failure")
+
+    with pytest.raises(RuntimeError, match="provider failure"):
+        pipeline.answer("What Python experience?")
+
+    assert "rag_model_call stage=planner outcome=ok duration_ms=" in caplog.text
+    assert "rag_model_call stage=writer outcome=error duration_ms=" in caplog.text
+    assert "provider failure" not in caplog.text

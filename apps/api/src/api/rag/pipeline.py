@@ -1,7 +1,8 @@
-"""A bounded RAG workflow: plan once, retrieve once, answer once."""
+"""A bounded RAG workflow with at most one planner and one writer call."""
 
 import json
 import logging
+from time import perf_counter
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -14,7 +15,8 @@ from api.usage.quota import Quota
 from api.rag.retrieval import KeywordIndex, KnowledgeIndex
 
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger("portfolio.chat.rag")
+logger.setLevel(logging.INFO)
 
 
 class RequestPlan(BaseModel):
@@ -76,6 +78,8 @@ class SingleRetrievalRAG:
     def __init__(self, model, profile: Profile, index: KeywordIndex | KnowledgeIndex, quota: Quota):
         self.profile = profile
         self.index = index
+        first_name = profile.name.split(" ", 1)[0]
+        self.react_suggestion = f"What has {first_name} built with React?"
         self.quota = quota
         self.planner = model.with_structured_output(RequestPlan, method="json_schema")
         self.writer = model.with_structured_output(GroundedAnswer, method="json_schema")
@@ -83,14 +87,22 @@ class SingleRetrievalRAG:
             tool for tool in create_portfolio_tools(profile) if tool.name == "get_resume"
         )
 
-    def _invoke(self, runnable, instructions: str, payload: dict):
+    def _invoke(self, stage: Literal["planner", "writer"], runnable, instructions: str, payload: dict):
         if not self.quota.reserve():
             raise DailyLimitReached("The AI assistant has reached its daily limit.")
         # No agent loop, structured-output retries, or model-selected search tools.
-        return runnable.invoke([
-            ("system", instructions),
-            ("human", json.dumps(payload, ensure_ascii=False)),
-        ])
+        messages = [("system", instructions), ("human", json.dumps(payload, ensure_ascii=False))]
+        started = perf_counter()
+        outcome = "error"
+        try:
+            result = runnable.invoke(messages)
+            outcome = "ok"
+            return result
+        finally:
+            logger.info(
+                "rag_model_call stage=%s outcome=%s duration_ms=%.0f",
+                stage, outcome, (perf_counter() - started) * 1000,
+            )
 
     def answer(self, message: str, history: list[ChatMessage] | None = None) -> ChatResponse:
         history = history or []
@@ -98,7 +110,13 @@ class SingleRetrievalRAG:
             "visitor_question": message,
             "history": [entry.model_dump() for entry in history],
         }
-        plan = RequestPlan.model_validate(self._invoke(self.planner, PLAN_INSTRUCTIONS, context))
+        query = message.strip()
+        if query == self.react_suggestion:
+            plan = RequestPlan(intent="knowledge")
+        else:
+            plan = RequestPlan.model_validate(
+                self._invoke("planner", self.planner, PLAN_INSTRUCTIONS, context),
+            )
 
         if plan.intent == "resume":
             result = self.resume_tool.invoke({})
@@ -115,7 +133,6 @@ class SingleRetrievalRAG:
 
         # Preserve explicit questions. A rewrite is used only for a follow-up
         # when there is an earlier visitor question to resolve its context.
-        query = message.strip()
         if plan.needs_context and any(entry.role == "user" for entry in history):
             query = plan.query.strip() or query
 
@@ -134,7 +151,7 @@ class SingleRetrievalRAG:
             "text": result.chunk.text,
         } for result in results]
         answer = GroundedAnswer.model_validate(self._invoke(
-            self.writer, ANSWER_INSTRUCTIONS,
+            "writer", self.writer, ANSWER_INSTRUCTIONS,
             {**context, "resolved_question": query, "verified_evidence": evidence},
         ))
         allowed = {result.chunk.id: result.chunk for result in results}
