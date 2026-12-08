@@ -84,3 +84,30 @@ it('opens the CV during daily exhaustion without another chat request', () => {
   cy.contains('article h1', 'Saul').should('be.visible')
   cy.get('@quota.all').should('have.length', 1)
 })
+
+it('keeps the final successful answer visible during cooldown', () => {
+  cy.clock()
+  cy.intercept('POST', chat, {
+    headers: { 'X-Questions-Remaining': '0', 'X-Question-Reset-After': '60' },
+    body: { message: 'Saul built Python data pipelines at Intuit.', citations: [] },
+  })
+  cy.visit('/')
+  cy.get(input).type('What Python experience does Saul have?{enter}')
+  cy.contains('[role="log"]', 'Saul built Python data pipelines at Intuit.').should('be.visible')
+  cy.contains('[role="status"]', 'Ask me again at').should('be.visible')
+  cy.contains('h1', 'Recharging').should('not.exist')
+  cy.get(input).should('be.disabled')
+  cy.tick(60000)
+  cy.get(input).should('be.enabled')
+})
+
+it('offers the CV when the gateway times out', () => {
+  cy.intercept('POST', chat, { statusCode: 504, body: 'Gateway Timeout' }).as('gatewayTimeout')
+  cy.visit('/')
+  cy.get(input).type('Hello{enter}')
+  cy.contains('[role="alert"]', 'Try again in a moment').should('be.visible')
+  cy.contains('button', 'Open full CV').click()
+  cy.location('pathname').should('equal', '/cv')
+  cy.contains('article h1', 'Saul').should('be.visible')
+  cy.get('@gatewayTimeout.all').should('have.length', 1)
+})

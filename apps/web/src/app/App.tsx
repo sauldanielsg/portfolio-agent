@@ -61,7 +61,7 @@ function App() {
   const headline = profile?.headline ?? 'Full-Stack Software Engineer';
   const cvOpen = isChatMinimized;
   const notice = chat.limitNotice;
-  const cooldownMessage = chat.coolingDown && notice && dismissedCooldown !== notice.until
+  const cooldownMessage = notice && (notice.kind === 'cooldown' || notice.kind === 'busy') && dismissedCooldown !== notice.until
     ? `Time for a tiny power nap. Ask me again at ${new Date(notice.until).toLocaleTimeString()}.`
     : null;
   const rechargeMessage = unavailableMessage ?? cooldownMessage;
@@ -79,7 +79,7 @@ function App() {
       </header>
       {rechargeMessage && !cvOpen ? (
         <RechargingView name={name} headline={headline} message={rechargeMessage}
-          onOpenCV={profile ? openPublishedResume : undefined}
+          onOpenCV={openPublishedResume}
           onBack={() => { restoreFocus.current = true; setDismissedCooldown(notice?.until ?? null); setUnavailableMessage(null); }} />
       ) : cvOpen ? (
         <>

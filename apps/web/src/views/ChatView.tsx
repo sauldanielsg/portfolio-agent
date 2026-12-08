@@ -53,7 +53,10 @@ export function ChatView({ name, headline, chat, inputRef, profileLoading, hasPr
             : <>{limitNotice.kind === 'busy' ? "A few people are typing at once!" : "Time for a tiny power nap :s"} Ask me again at {new Date(limitNotice.until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}. {hasProfile && "You can browse the CV meanwhile."}</>}</p>
           {hasProfile && <button onClick={openPublishedResume}>Open full CV</button>}
         </div>}
-        {error && <p role="alert">{error}</p>}
+        {error && <div className="limit-notice">
+          <p role="alert">{error}</p>
+          <button onClick={openPublishedResume}>Open full CV</button>
+        </div>}
         {showResume && <button className="minimize" onClick={openPublishedResume}>Minimize conversation</button>}
         <form onSubmit={event => { event.preventDefault(); void sendMessage(input); }}>
           <span aria-hidden="true">❯</span>

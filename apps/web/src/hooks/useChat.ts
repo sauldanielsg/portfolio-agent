@@ -10,7 +10,7 @@ export function useChat(openPublishedResume: () => void, setUnavailableMessage: 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limitNotice, setLimitNotice] = useState<{
-    kind: 'last' | 'cooldown' | 'busy';
+    kind: 'last' | 'exhausted' | 'cooldown' | 'busy';
     until: number;
   } | null>(null);
   const coolingDown = limitNotice !== null && limitNotice.kind !== 'last';
@@ -62,7 +62,7 @@ export function useChat(openPublishedResume: () => void, setUnavailableMessage: 
         if (detail.error === "AI_UNAVAILABLE" || detail.error === "DAILY_LIMIT_REACHED") {
           setUnavailableMessage(detail.error === "DAILY_LIMIT_REACHED"
             ? "Today's chat battery is empty. I'll be back tomorrow."
-            : "My cursor needs a little power nap.");
+            : "Chat is having trouble right now. Give it another try in a moment.");
           return;
         }
       }
@@ -75,7 +75,7 @@ export function useChat(openPublishedResume: () => void, setUnavailableMessage: 
       const remaining = response.headers.get('X-Questions-Remaining');
       const resetAfter = Number(response.headers.get('X-Question-Reset-After'));
       if ((remaining === '1' || remaining === '0') && resetAfter > 0) {
-        setLimitNotice({kind: remaining === '1' ? 'last' : 'cooldown', until: Date.now() + resetAfter * 1000});
+        setLimitNotice({kind: remaining === '1' ? 'last' : 'exhausted', until: Date.now() + resetAfter * 1000});
       } else {
         setLimitNotice(null);
       }
@@ -86,10 +86,8 @@ export function useChat(openPublishedResume: () => void, setUnavailableMessage: 
       if (data.action === "show_resume") {
         openPublishedResume();
       }
-    } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Something went wrong."
-      );
+    } catch {
+      setError("I couldn’t send an answer. Try again in a moment, or open Saul’s CV.");
     } finally {
       setIsLoading(false);
     }

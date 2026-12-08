@@ -4,7 +4,7 @@ type Props = {
   name: string;
   headline: string;
   message: string;
-  onOpenCV?: () => void;
+  onOpenCV: () => void;
   onBack: () => void;
 };
 
@@ -20,9 +20,9 @@ export function RechargingView({ name, headline, message, onOpenCV, onBack }: Pr
         <h1 id="recharge-heading" tabIndex={-1} autoFocus>Recharging…</h1>
         <div className="battery" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
         <p role="status">{message}</p>
-        {onOpenCV && <p>You can still explore {name.split(' ')[0]}’s full CV.</p>}
+        <p>You can still explore {name.split(' ')[0]}’s full CV while chat takes a break.</p>
         <div className="recharge-actions">
-          {onOpenCV && <button className="open-cv" onClick={onOpenCV}>Open full CV</button>}
+          <button className="open-cv" onClick={onOpenCV}>Open full CV</button>
           <button onClick={onBack}>Back to chat</button>
         </div>
       </div>
