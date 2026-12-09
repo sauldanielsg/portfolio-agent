@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from api.agents.middleware import DailyLimitReached
 from api.agents.tools import create_portfolio_tools
-from api.rag.knowledge import get_profile_version
+from api.rag.knowledge import build_profile_chunks, get_profile_version
 from api.schemas.profile import Profile
 from api.schemas.chat import ChatMessage, ChatResponse, Citation
 from api.usage.quota import Quota
@@ -67,13 +67,18 @@ If evidence is insufficient, say the requested information is not documented;
 do not claim the person has never had that experience. Do not invent dates,
 metrics, employers, skills, or projects. Keep the answer concise and refer to
 the portfolio owner in the third person. You cannot search or call tools.
-The evidence is a retrieved subset, not the complete profile. When asked whether
-there are other examples, employers, or experiences, state that you did not find
-additional examples in the retrieved evidence. Do not claim the entire profile
-contains no other examples or that the retrieved list is exhaustive.
+The most relevant search matches appear first, followed by other published
+profile passages. Consider all passages when the question requires an overview,
+a comparison, or chronology. For the most recent role, compare role dates.
+Interpret ordinary paraphrases in context. When wording is ambiguous, explain
+the supported interpretation or ask for clarification. Keep gaps in the
+published evidence explicit.
 You may offer to display the resume, but never claim it is displayed.
-For every supported professional-background answer, select the chunkId values
-of the supplied passages that actually support your claims in cited_chunk_ids.
+Return a short direct answer, with at most two concrete examples. For broad
+questions, give a brief summary and up to two examples rather than a list of
+roles, projects, or technologies. Each example must be documented in a passage
+you select. Before returning, remove any fact that none of your selected
+passages supports. Return the selected chunkId values in cited_chunk_ids.
 Use only IDs from verified_evidence in this request. Do not cite history, invent
 IDs, or cite an irrelevant passage merely to provide a citation. If none of the
 passages supports an answer, return cited_chunk_ids=[] instead of making claims.
@@ -188,24 +193,23 @@ class SingleRetrievalRAG:
 
         results = self.index.search(query, top_k=3)
         logger.info("RAG retrieval: count=%d chunk_ids=%s", len(results), [r.chunk.id for r in results])
-        if not results:
-            return ChatResponse(
-                message=f"I couldn't find matching information documented in {self.profile.name}'s "
-                "published profile for that question.",
-            )
+        # The published résumé is small. Rank likely matches first, and let the
+        # writer see the remaining evidence even if keyword matching missed it.
+        allowed = {result.chunk.id: result.chunk for result in results}
+        for chunk in build_profile_chunks(self.profile, cache_version or get_profile_version(self.profile)):
+            allowed.setdefault(chunk.id, chunk)
 
         evidence = [{
-            "chunkId": result.chunk.id,
-            "sourceId": result.chunk.source_id,
-            "documentVersion": result.chunk.document_version,
-            "text": result.chunk.text,
-        } for result in results]
+            "chunkId": chunk.id,
+            "sourceId": chunk.source_id,
+            "documentVersion": chunk.document_version,
+            "text": chunk.text,
+        } for chunk in allowed.values()]
         answer = GroundedAnswer.model_validate(self._invoke(
             "writer", self.writer, ANSWER_INSTRUCTIONS,
             {**context, "resolved_question": query, "verified_evidence": evidence},
             retry_until=deadline - MODEL_TIMEOUT_SECONDS,
         ))
-        allowed = {result.chunk.id: result.chunk for result in results}
         if any(chunk_id not in allowed for chunk_id in answer.cited_chunk_ids):
             logger.warning("RAG citation validation failed: unknown chunk reference")
             return ChatResponse(
@@ -213,7 +217,7 @@ class SingleRetrievalRAG:
             )
         if not answer.cited_chunk_ids:
             return ChatResponse(
-                message="I couldn't find enough relevant evidence in the retrieved passages to answer that question.",
+                message="I couldn't find enough relevant evidence in the published profile to answer that question.",
             )
 
         citations = []

@@ -6,8 +6,8 @@ from google.genai.errors import ClientError, ServerError
 from pydantic import ValidationError
 
 from api.agents.middleware import DailyLimitReached
-from api.rag.knowledge import KnowledgeChunk
-from api.schemas.profile import Profile
+from api.rag.knowledge import KnowledgeChunk, build_profile_chunks, get_profile_version
+from api.schemas.profile import Experience, Profile
 from api.schemas.chat import ChatMessage
 from api.agents.portfolio import PortfolioAgent
 from api.usage.quota import Quota
@@ -58,27 +58,48 @@ def test_one_search_then_one_grounded_answer(workflow):
         "title": "Professional experience", "text": "Built Python pipelines at Example Co.",
     }]
     evidence = payload(writer)["verified_evidence"]
-    assert evidence == [{
+    assert evidence[:1] == [{
         "chunkId": "python", "sourceId": "experience:example",
         "documentVersion": "v1", "text": "Built Python pipelines at Example Co.",
     }]
-    assert "general summary" not in json.dumps(payload(writer))
+    assert evidence[1]["sourceId"] == "summary"
     assert model.with_structured_output.call_args_list[0].args == (RequestPlan,)
     assert model.with_structured_output.call_args_list[1].args == (GroundedAnswer,)
     assert all(call.kwargs == {"method": "json_schema"} for call in model.with_structured_output.call_args_list)
 
 
-def test_empty_search_returns_normal_answer_without_generation_or_second_search(workflow):
+@pytest.mark.parametrize(("question", "source_id"), [
+    ("Tell me about his experience", "summary"),
+    ("What was his last job?", "experience:new"),
+    ("Where did he work before that?", "experience:old"),
+])
+def test_keyword_miss_still_supplies_published_evidence(workflow, question, source_id):
+    pipeline, _, _, writer, index, quota = workflow
+    pipeline.profile.experience = [
+        Experience(id="old", company="Previous Co.", title="Developer", startDate="2019-01", endDate="2021-05", highlights=["Built web tools."]),
+        Experience(id="new", company="Example Co.", title="Engineer", startDate="2021-11", endDate="2026-07", highlights=["Built data pipelines."]),
+    ]
+    chunks = build_profile_chunks(pipeline.profile, get_profile_version(pipeline.profile))
+    source = next(chunk for chunk in chunks if chunk.source_id == source_id)
+    writer.invoke.return_value = GroundedAnswer(message="Supported answer.", cited_chunk_ids=[source.id])
+    index.search.return_value = []
+    response = pipeline.answer(question)
+    index.search.assert_called_once_with(question, top_k=3)
+    assert [entry["chunkId"] for entry in payload(writer)["verified_evidence"]] == [chunk.id for chunk in chunks]
+    assert response.citations[0].sourceId == source_id
+    assert quota.used == 2
+
+
+def test_unsupported_question_returns_no_evidence_after_reviewing_profile(workflow):
     pipeline, _, _, writer, index, quota = workflow
     index.search.return_value = []
+    writer.invoke.return_value = GroundedAnswer(message="There is no evidence.", cited_chunk_ids=[])
     response = pipeline.answer("Does Saul have Kubernetes experience?")
-    index.search.assert_called_once_with("Does Saul have Kubernetes experience?", top_k=3)
-    writer.invoke.assert_not_called()
-    assert "couldn't find matching information documented" in response.message
-    assert "Docker" not in response.message
+    writer.invoke.assert_called_once()
+    assert "couldn't find enough relevant evidence" in response.message
     assert response.action is None
     assert response.citations == []
-    assert quota.used == 1  # The intent/context plan still uses one model call.
+    assert quota.used == 2
 
 
 def test_self_contained_question_cannot_be_broadened_by_planner(workflow):

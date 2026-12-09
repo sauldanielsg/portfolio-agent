@@ -23,15 +23,17 @@ explicit approval.
 - [x] Design the full resume and minimized conversation panel.
 - [x] Design the recharging screen with an expressive mascot and direct CV access.
 - [x] Support mobile and desktop layouts.
-- [ ] Polish the chat and CV layouts for recruiter visits. Refine typography, spacing, and the terminal accents, and make the main visitor actions easy to find on desktop and mobile.
-- [ ] Check keyboard navigation, focus behavior, labels, contrast, and reduced motion.
+- [x] Verify chat and CV layouts, keyboard navigation, focus, themes, and accessibility in the manual visual pass.
+- [x] Verify mobile Safari keyboard behavior and the About and meeting layouts on desktop and mobile.
+- [x] Add share-preview metadata and a portfolio image.
+- [ ] Verify a fresh shared link in Instagram after deployment and redirect `www.saulsilva.dev` to `saulsilva.dev`.
 - [x] Run the five Cypress visitor-flow tests in Chrome and Electron after the visual changes.
 
 ## Retrieval and answer quality
 
 - [ ] Improve retrieval for typos and ambiguous industry terms. Use “Does Saul have experience in the airspace field?” as a regression case. Surface the Collins Aerospace role as a possible match, clarify “aerospace,” and avoid implying airspace management experience.
 
-- [ ] Create a representative recruiter-question evaluation dataset with expected sources.
+- [x] Document representative recruiter questions and expected sources in the [regression checklist](docs/regression-checklist.md#recruiter-questions).
 - [ ] Evaluate retrieval relevance, unsupported claims, follow-up resolution, latency, and usage.
 - [ ] Compare RAG against the full-profile baseline before choosing production defaults.
 - [ ] Review keyword/semantic weights and the unsupported-technology heuristic using evaluation results.
@@ -46,8 +48,8 @@ explicit approval.
 ## Portfolio content and additional features
 
 - [ ] Review all public profile content and contact information before release.
-- [ ] Add a short first-person About Saul page at `/about` with a career story, what Saul enjoys building, and a few personal interests he chooses to share.
-- [ ] Add a Request a meeting page at `/meet` and link it from Contact Saul. Start with a hosted scheduling link that requires Saul's approval before adding an event to his calendar. Keep email marked as preferred.
+- [x] Publish a first-person About page at `/about` with Saul's photo and Toptal badge.
+- [x] Publish a Request a meeting page at `/meet` under Explore, with a Cal.com link that requires approval and an email option.
 - [ ] Let the assistant offer buttons for the CV, About, and meeting request pages through predefined site routes. Keep calendar approval with Saul.
 - [ ] Add project descriptions and structured project data.
 - [ ] Add project cards and experience views when useful to the conversation.

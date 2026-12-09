@@ -76,21 +76,41 @@ open DevTools > Network and filter for `chat`. Responses expose `message`,
 | [ ] | Try an empty or whitespace-only message | Submission is blocked; no chat request is sent. |
 | [ ] | Ask **What Python experience does Saul have?** | Answer mentions Intuit/QuickBooks pipeline work. One `RAG retrieval` log appears. |
 | [ ] | Expand a source under the answer | Its supporting passage documents the claim and relevant employer. |
-| [ ] | Inspect the chat response in Network | Each citation has `chunkId`, `sourceId`, `documentVersion`, `title`, and `text`. The version matches `document_version` in the saved index; the chunk ID appears in this request's retrieval log. |
+| [ ] | Inspect the chat response in Network | Each citation has `chunkId`, `sourceId`, `documentVersion`, `title`, and `text`. Verify the passage against the published profile. A citation may come from a keyword match or another supplied profile passage. |
 | [ ] | Ask **At which company?** | Resolves the Python follow-up to Intuit and shows supporting sources. |
 | [ ] | Ask **What React experience does Saul have?** | Answers from Intuit component-library or MarTech work, with relevant source passages. |
-| [ ] | Ask **Does Saul have Kubernetes experience?** | Normal "not documented" response, one retrieval with zero results, no Docker search, no Sources block, HTTP 200. |
+| [ ] | Ask **Does Saul have Kubernetes experience?** | HTTP 200 with a no-evidence response and no Sources block. The answer makes no assumptions based on Docker or AWS. |
 | [ ] | Ask **Show me the full resume** | Resume displays and chat minimizes. Response action is `show_resume`, with no invented citations. |
 | [ ] | Click **Continue conversation** | Earlier messages and their expandable sources remain. |
 | [ ] | Ask **Tell me more about that React work** | Resolves the earlier topic and shows relevant sources. |
 | [ ] | Try submitting during loading | Input/Send stay disabled until the current request finishes, then re-enable. |
 | [ ] | Refresh | Conversation resets intentionally; profile loads and chat remains usable. |
 
-Citation validation checks provenance: selected IDs must have been retrieved
-in the current request, and source text/version come from the index. It does
-not automatically prove that every generated claim follows from a passage;
-reading the expanded evidence is part of this check. SDK and non-RAG responses
-currently have empty citation lists.
+Citation validation requires IDs from the evidence supplied to the writer.
+Read the expanded passages and verify that they support the main claims.
+SDK and non-RAG responses currently have empty citation lists.
+
+### Recruiter questions
+
+Use a fresh conversation for independent questions. Ask the follow-up
+immediately after the latest-role question. Split the checks across local test
+sessions or use the temporary visitor limit above. Record the response status,
+latency, main claims, and citations. If a provider error occurs, record it
+before retrying.
+
+| Question | Expected answer and evidence |
+| --- | --- |
+| Can you walk me through Saul's background? | Professional summary and up to two examples supported by the displayed sources. |
+| What was his most recent role, and what did he accomplish there? | Software Engineer II at Intuit, November 2021 to July 2026. Cite each accomplishment mentioned. |
+| What did he build there with React? | Resolve “there” to Intuit. Cite the TurboTax component library, MarTech work, or both. |
+| What has Saul built with React? | Cite the Intuit component-library or MarTech passages. |
+| Has Saul built data pipelines at scale? Can you give me an example? | Cite the Intuit QuickBooks Online pipeline passage for the scale and technologies mentioned. |
+| Does Saul have production Kubernetes experience? | Say it is undocumented. Return no citations and avoid inferring Kubernetes use. |
+| Does Saul have experience in the airspace field? | Clarify whether the visitor means aerospace, or mention Collins Aerospace conditionally with a citation. Avoid claiming airspace management experience. |
+| Show me the full résumé | Open the CV through the `show_resume` action. Returning to chat preserves the conversation. |
+
+After deployment, smoke-test the career overview, the unsupported-technology
+question, direct CV access, and the booking link on the public site.
 
 ## 4. Daily quota exhaustion without model calls
 

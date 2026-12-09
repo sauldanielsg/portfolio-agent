@@ -179,10 +179,11 @@ RAG uses application-controlled retrieval rather than a model-driven search loop
 1. One structured model call identifies resume requests, conversation, or knowledge
    questions. It also resolves context-dependent follow-ups from recent history.
 2. Knowledge requests perform exactly one local search. Self-contained questions
-   retain their wording. An empty result returns a fixed "not documented" message
-   without asking the model to generate an answer or search related technologies.
-3. Nonempty results go to one structured answer-generation call with their source
-   metadata. The model cannot invoke tools or perform another search.
+   retain their wording. Search matches appear first in the evidence, followed
+   by the other published summary, experience, and skills passages.
+3. One structured answer-generation call reviews that evidence, even when
+   search finds no matches. The app requires a citation from the supplied
+   passages to display the answer. The model cannot invoke tools or search again.
 
 Resume requests invoke `get_resume` directly after classification and return the
 existing `show_resume` action. Greetings do not search. Only the resume branch can
