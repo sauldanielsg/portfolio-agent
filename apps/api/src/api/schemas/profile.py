@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class SkillGroup(BaseModel):
@@ -8,6 +8,7 @@ class SkillGroup(BaseModel):
 class Education(BaseModel):
     degree: str
     institution: str
+    graduationYear: int | None = None
 
 class Language(BaseModel):
     name: str
@@ -30,3 +31,4 @@ class Profile(BaseModel):
     skills: list[SkillGroup]
     education: list[Education]
     languages: list[Language]
+    technologyHighlights: list[str] = Field(default_factory=list)

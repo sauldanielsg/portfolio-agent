@@ -50,3 +50,17 @@ def test_rebuilding_uses_updated_content():
     assert not any("Python data pipelines" in chunk.text for chunk in new_chunks)
     assert any("Java backend services" in chunk.text for chunk in new_chunks)
     assert all(chunk.document_version == "v2" for chunk in new_chunks)
+
+
+def test_published_profile_details_have_citable_chunks():
+    profile = Profile.model_validate({
+        "profileId": "test", "name": "Saul", "headline": "Engineer", "summary": "Builds software.",
+        "experience": [], "skills": [],
+        "education": [{"degree": "Computer Engineering", "institution": "Example University", "graduationYear": 2018}],
+        "languages": [{"name": "Spanish", "proficiency": "Native"}, {"name": "English", "proficiency": "Fluent"}],
+        "technologyHighlights": ["Used React to build reusable components."],
+    })
+    evidence = {chunk.source_id: chunk.text for chunk in build_profile_chunks(profile, "v1")}
+    assert "graduated in 2018" in evidence["education"]
+    assert "Spanish (Native); English (Fluent)" in evidence["languages"]
+    assert "Used React to build reusable components." in evidence["technology-highlights"]

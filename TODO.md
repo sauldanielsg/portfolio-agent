@@ -41,7 +41,7 @@ explicit approval.
 - [ ] Record chunking and index-generation versions in the artifact.
 - [ ] Make index publication atomic so interrupted rebuilds cannot replace a working artifact with a partial file.
 - [ ] Add regression tests for automatic content-hash version generation.
-- [ ] Add education and languages to knowledge chunks if they are needed for RAG answers.
+- [x] Include education, spoken languages, and curated technology highlights in knowledge chunks.
 - [ ] Replace remaining temporary search prints with deliberate structured diagnostics.
 - [ ] Revisit wording and answer formatting in one focused pass.
 
@@ -50,7 +50,7 @@ explicit approval.
 - [ ] Review all public profile content and contact information before release.
 - [x] Publish a first-person About page at `/about` with Saul's photo and Toptal badge.
 - [x] Publish a Request a meeting page at `/meet` under Explore, with a Cal.com link that requires approval and an email option.
-- [ ] Let the assistant offer buttons for the CV, About, and meeting request pages through predefined site routes. Keep calendar approval with Saul.
+- [x] Let the assistant offer the CV, About, and meeting pages through predefined site routes. Keep calendar approval with Saul.
 - [ ] Add project descriptions and structured project data.
 - [ ] Add project cards and experience views when useful to the conversation.
 - [x] Offer the original full-stack résumé PDF on the CV page.

@@ -398,3 +398,18 @@ def test_recognized_standalone_question_skips_planner(workflow, question):
     assert quota.used == 1
     planner.invoke.assert_not_called()
     writer.invoke.assert_called_once()
+
+
+@pytest.mark.parametrize(("intent", "action"), [
+    ("about", "suggest_about"),
+    ("meeting", "suggest_meeting"),
+])
+def test_navigation_intent_returns_a_page_suggestion(workflow, intent, action):
+    pipeline, _, planner, writer, index, quota = workflow
+    planner.invoke.return_value = RequestPlan(intent=intent)
+    response = pipeline.answer("Can you guide me there?")
+    assert response.action == action
+    assert not response.citations
+    index.search.assert_not_called()
+    writer.invoke.assert_not_called()
+    assert quota.used == 1

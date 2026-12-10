@@ -23,5 +23,5 @@ class Citation(BaseModel):
 
 class ChatResponse(BaseModel):
     message: str
-    action: Literal['show_resume'] | None = None
+    action: Literal['show_resume', 'suggest_about', 'suggest_meeting', 'ask_about', 'ask_meeting', 'ask_example'] | None = None
     citations: list[Citation] = Field(default_factory=list, max_length=3)

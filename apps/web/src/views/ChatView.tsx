@@ -1,7 +1,14 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { SourceCitations } from '../components/SourceCitations';
+import type { FollowUp } from '../types/chat';
 import type { Profile } from '../types/profile';
 import type { useChat } from '../hooks/useChat';
+
+const followUpQuestions: Record<FollowUp, string> = {
+  ask_about: 'What is Saul like outside of work?',
+  ask_meeting: 'How can I request an intro call with Saul?',
+  ask_example: 'Can you give me a concrete example of that work?',
+};
 
 type Props = {
   name: string;
@@ -11,12 +18,17 @@ type Props = {
   profile: Profile | null;
   showResume: boolean;
   openPublishedResume: () => void;
+  openPage: (page: "about" | "meet") => void;
 };
 
-export function ChatView({ name, headline, chat, inputRef, profile, showResume, openPublishedResume }: Props) {
+export function ChatView({ name, headline, chat, inputRef, profile, showResume, openPublishedResume, openPage }: Props) {
   const { messages, input, setInput, isLoading, error, coolingDown, limitNotice, sendMessage } = chat;
   const logRef = useRef<HTMLDivElement>(null);
   const landing = messages.length === 1;
+  const firstReply = messages.findIndex((message, index) => index > 0 && message.role === 'assistant');
+  const latestReply = messages.at(-1);
+  const followUp = latestReply?.followUp;
+  const showFollowUp = followUp && !messages.slice(0, -1).some(message => message.followUp === followUp);
   const reactQuestion = `What has ${name.split(' ')[0]} built with React?`;
 
   useEffect(() => {
@@ -37,6 +49,20 @@ export function ChatView({ name, headline, chat, inputRef, profile, showResume, 
               {landing && <span className="welcome-prompt" aria-hidden="true">❯_</span>}
               <p>{message.content}</p>
               {message.role === 'assistant' && <SourceCitations citations={message.citations ?? []} profile={profile} />}
+              {message.suggestion && (
+                <button className="portfolio-button primary-outline" onClick={() => openPage(message.suggestion === 'suggest_about' ? 'about' : 'meet')}>
+                  {message.suggestion === 'suggest_about' ? 'About Saul' : 'Request a meeting'}
+                </button>
+              )}
+              {index === messages.length - 1 && showFollowUp && !coolingDown && (
+                <button className="portfolio-button primary-outline" disabled={isLoading}
+                  onClick={() => void sendMessage(followUpQuestions[followUp])}>
+                  {followUpQuestions[followUp]}
+                </button>
+              )}
+              {index === firstReply && !message.suggestion && !message.followUp && (
+                <p className="conversation-hint">You can also ask me about Saul outside of work or how to set up an intro call.</p>
+              )}
             </div>
           ))}
         </div>

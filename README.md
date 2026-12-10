@@ -180,14 +180,14 @@ RAG uses application-controlled retrieval rather than a model-driven search loop
    questions. It also resolves context-dependent follow-ups from recent history.
 2. Knowledge requests perform exactly one local search. Self-contained questions
    retain their wording. Search matches appear first in the evidence, followed
-   by the other published summary, experience, and skills passages.
+   by the other published summary, experience, skills, education, spoken languages, and technology highlights.
 3. One structured answer-generation call reviews that evidence, even when
    search finds no matches. The app requires a citation from the supplied
    passages to display the answer. The model cannot invoke tools or search again.
 
 Resume requests invoke `get_resume` directly after classification and return the
-existing `show_resume` action. Greetings do not search. Only the resume branch can
-set a UI action; generated answers cannot trigger resume rendering.
+existing `show_resume` action. Greetings do not search. About and meeting
+suggestions display buttons for existing pages, and visitors choose whether to open them.
 
 A RAG request normally uses one or two model calls. Recognized standalone React
 and Python questions skip classification. The built-in React suggestion and

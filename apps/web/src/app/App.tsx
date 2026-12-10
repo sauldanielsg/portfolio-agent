@@ -119,7 +119,7 @@ function App() {
       ) : (
         <ChatView name={name} headline={headline} chat={chat} inputRef={inputRef}
           profile={profile} showResume={showResume}
-          openPublishedResume={openPublishedResume} />
+          openPublishedResume={openPublishedResume} openPage={openPage} />
       )}
     </main>
   )

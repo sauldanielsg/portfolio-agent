@@ -27,13 +27,14 @@ RETRYABLE_SERVER_STATUSES = frozenset({500, 502, 503, 504})
 
 
 class RequestPlan(BaseModel):
-    intent: Literal["knowledge", "resume", "conversation"]
+    intent: Literal["knowledge", "resume", "conversation", "about", "meeting"]
     needs_context: bool = False
     query: str = Field(default="", max_length=1000)
 
 
 class GroundedAnswer(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
+    suggestion: Literal["about", "meeting", "example"] | None = None
     cited_chunk_ids: list[str] = Field(default_factory=list, max_length=3)
 
 
@@ -44,6 +45,9 @@ of the assistant's recent offer to display it. Questions about resume contents
 are knowledge requests, not display requests. Greetings, thanks, and requests
 to clarify what the assistant can do use intent=conversation. All professional
 background questions use intent=knowledge.
+Use intent=about for requests to open the About page or learn about the owner's
+personal life. Use intent=meeting for requests to schedule or discuss booking
+an intro call. Questions about professional background stay in knowledge.
 
 For a self-contained question set needs_context=false and preserve its wording.
 For a context-dependent follow-up such as 'At which company?' or 'Tell me more
@@ -74,6 +78,14 @@ Interpret ordinary paraphrases in context. When wording is ambiguous, explain
 the supported interpretation or ask for clarification. Keep gaps in the
 published evidence explicit.
 You may offer to display the resume, but never claim it is displayed.
+Offer one useful next step when it fits the conversation. Set suggestion=about
+after a broad career introduction when the visitor seems interested in getting
+to know the owner. Set suggestion=meeting when the visitor mentions hiring,
+working together, or discussing a project. Set suggestion=example when a
+technical answer would benefit from a concrete example that has not yet been
+discussed. Leave it null when no next step would help.
+For questions about modern technologies, group documented tools by
+how the owner used them. Avoid guessing how recently or deeply a tool was used.
 Return a short direct answer, with at most two concrete examples. For broad
 questions, give a brief summary and up to two examples rather than a list of
 roles, projects, or technologies. Each example must be documented in a passage
@@ -180,6 +192,18 @@ class SingleRetrievalRAG:
                 action=result["action"],
             )
 
+        if plan.intent == "about":
+            return ChatResponse(
+                message=f"Learn more about {self.profile.name} on the About page.",
+                action="suggest_about",
+            )
+
+        if plan.intent == "meeting":
+            return ChatResponse(
+                message=f"You can request an intro call with {self.profile.name} by choosing a time and sharing what you’d like to discuss. Saul reviews requests before confirming.",
+                action="suggest_meeting",
+            )
+
         if plan.intent == "conversation":
             return ChatResponse(
                 message=f"I can answer questions about {self.profile.name}'s professional "
@@ -232,6 +256,8 @@ class SingleRetrievalRAG:
                 title = f"Skills — {chunk.source_id.removeprefix('skills:')}"
             elif chunk.source_id == "summary":
                 title = "Professional summary"
+            elif chunk.source_id in ("education", "languages", "technology-highlights"):
+                title = chunk.source_id.replace("-", " ").capitalize()
             citations.append(Citation(
                 chunkId=chunk.id,
                 sourceId=chunk.source_id,
@@ -239,8 +265,11 @@ class SingleRetrievalRAG:
                 title=title,
                 text=chunk.text,
             ))
-        # Only the resume branch can request a UI action. Generated text cannot.
-        response = ChatResponse(message=answer.message, citations=citations)
+        response = ChatResponse(
+            message=answer.message,
+            citations=citations,
+            action={"about": "ask_about", "meeting": "ask_meeting", "example": "ask_example"}.get(answer.suggestion),
+        )
         if cache_key is not None and cache_version is not None:
             self.answer_cache[cache_key] = (cache_version, response)
         return response

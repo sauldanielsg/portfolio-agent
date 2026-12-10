@@ -68,4 +68,24 @@ def build_profile_chunks(
             )
         )
 
+    education = [
+        f"{entry.degree} at {entry.institution}"
+        + (f", graduated in {entry.graduationYear}" if entry.graduationYear is not None else "")
+        for entry in profile.education
+    ]
+    languages = [f"{entry.name} ({entry.proficiency})" for entry in profile.languages]
+    for source_id, label, items in (
+        ("education", "Education", education),
+        ("languages", "Spoken languages", languages),
+        ("technology-highlights", "Technology highlights", profile.technologyHighlights),
+    ):
+        if items:
+            chunks.append(KnowledgeChunk(
+                id=f"{profile.profileId}:{source_id}",
+                profile_id=profile.profileId,
+                source_id=source_id,
+                document_version=document_version,
+                text=f"{label} for {profile.name}: {'; '.join(items)}",
+            ))
+
     return chunks

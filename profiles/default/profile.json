@@ -117,7 +117,8 @@
   "education": [
     {
       "degree": "B.S. Computer Engineering",
-      "institution": "Autonomous University of Baja California"
+      "institution": "Autonomous University of Baja California",
+      "graduationYear": 2018
     }
   ],
   "languages": [
@@ -129,6 +130,11 @@
       "name": "Spanish",
       "proficiency": "Native"
     }
+  ],
+  "technologyHighlights": [
+    "Frontend: React, TypeScript, and Redux for a reusable component library and personalized TurboTax experiences.",
+    "Cloud and data: Python, Apache Spark, SQL, and AWS for QuickBooks Online pipelines processing hundreds of millions of records daily.",
+    "AI engineering: Gemini, LangChain, and retrieval-augmented generation in this interactive portfolio, plus AI agent and MCP work at Intuit."
   ],
   "projects": []
 }

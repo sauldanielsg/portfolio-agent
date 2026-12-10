@@ -91,6 +91,8 @@ h1 { line-height: 1.1; letter-spacing: -.04em; }
   color: var(--accent);
   font: .95rem var(--mono);
 }
+.message .conversation-hint { margin-top: .65rem; color: var(--muted); font-size: .9rem; }
+.message > .portfolio-button { margin-block-start: .75rem; }
 .suggestions { margin: .85rem 0 0 3.15rem; }
 .suggestions button {
   min-height: 44px;

@@ -204,3 +204,41 @@ it('opens About and meeting pages from Explore Saul and supports browser navigat
   cy.contains('button', 'Back to chat').click()
   cy.location('pathname').should('equal', '/')
 })
+
+for (const [action, label, page] of [
+  ['suggest_about', 'About Saul', '/about'],
+  ['suggest_meeting', 'Request a meeting', '/meet'],
+]) {
+  it(`opens ${page} only after the visitor clicks the chat suggestion`, () => {
+    cy.intercept('POST', chat, { message: 'Here is a page that can help.', action, citations: [] })
+    cy.visit('/')
+    cy.get(input).type('Where can I learn more?{enter}')
+    cy.contains('[role="log"] button', label).should('be.visible')
+    cy.location('pathname').should('equal', '/')
+    cy.contains('[role="log"] button', label).click()
+    cy.location('pathname').should('equal', page)
+    cy.contains('button', 'Back to chat').click()
+    cy.contains('[role="log"] button', label).should('be.visible')
+  })
+}
+
+it('sends a contextual follow-up in chat before offering the meeting page', () => {
+  const followUp = 'How can I request an intro call with Saul?'
+  cy.intercept('POST', chat, (request) => {
+    if (request.body.message === 'We’re hiring a full-stack engineer.') {
+      request.reply({ message: 'Saul has full-stack experience.', action: 'ask_meeting', citations: [] })
+      return
+    }
+    expect(request.body.message).to.equal(followUp)
+    request.reply({ message: 'Saul reviews requests before confirming.', action: 'suggest_meeting', citations: [] })
+  })
+  cy.visit('/')
+  cy.get(input).type('We’re hiring a full-stack engineer.{enter}')
+  cy.contains('[role="log"] button', followUp).click()
+  cy.contains('[role="log"]', followUp).should('be.visible')
+  cy.contains('[role="log"]', 'Saul reviews requests before confirming.').should('be.visible')
+  cy.location('pathname').should('equal', '/')
+  cy.contains('[role="log"] button', followUp).should('not.exist')
+  cy.contains('[role="log"] button', 'Request a meeting').click()
+  cy.location('pathname').should('equal', '/meet')
+})

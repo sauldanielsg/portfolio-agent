@@ -79,9 +79,13 @@ export function useChat(openPublishedResume: () => void, setUnavailableMessage: 
       } else {
         setLimitNotice(null);
       }
+      const suggestion = data.action === "suggest_about" || data.action === "suggest_meeting"
+        ? data.action : undefined;
+      const followUp = data.action === "ask_about" || data.action === "ask_meeting" || data.action === "ask_example"
+        ? data.action : undefined;
       setMessages((previous) => [
         ...previous,
-        { role: "assistant", content: data.message, citations: data.citations ?? [] },
+        { role: "assistant", content: data.message, citations: data.citations ?? [], suggestion, followUp },
       ]);
       if (data.action === "show_resume") {
         openPublishedResume();
